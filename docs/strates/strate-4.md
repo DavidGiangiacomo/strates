@@ -381,7 +381,7 @@ Au mieux, le joueur arrive avec κ = 38. Les joueurs automatiques de l'atelier y
 
 ## 8. Artefacts reçus
 
-Les objets de l'atelier sont **puissants**, ceux des caves **utiles**, ceux de la surface **décoratifs**. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), et leurs effets seront codés par [#84](https://github.com/DavidGiangiacomo/strates/issues/84). Ce sont des pièces du réseau, nommées par ce qu'elles font au flux ([bible](../bible.md), § 6) : « la vanne qui compte », « la roue qui retient ».
+Les objets de l'atelier sont **puissants**, ceux des caves **utiles**, ceux de la surface **décoratifs**. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), et leurs effets sont codés par [#84](https://github.com/DavidGiangiacomo/strates/issues/84) (« Dans le code », plus bas). Ce sont des pièces du réseau, nommées par ce qu'elles font au flux ([bible](../bible.md), § 6) : « la vanne qui compte », « la roue qui retient ».
 
 | Famille d'effet | Réception dans le réseau |
 |---|---|
@@ -420,8 +420,22 @@ Les objets de l'atelier sont **puissants**, ceux des caves **utiles**, ceux de l
 - **I2** : 2,16 × 1,5 = × 3,23, sous le plafond. Le noyau plafonne le produit à × 4.
 - **I5** : toute la simulation du § 4 est faite sans aucun artefact. Le réseau finit entre 2 h 29 et 3 h 09, sous les 3 h 15.
 - **L'éveil** : un objet s'éveille la première fois qu'il agit, et le carnet le note sous son nom d'en bas : « La roue qui retient : en service. ». Les affichages et les raccourcis s'éveillent à l'arrivée, et les multiplicateurs à la première source reliée. L'objet étrange s'éveille au seuil.
-- **Les objets de la surface** sont décoratifs : ils se posent au bord du plan, avec leur nom d'en bas, sans rien faire.
+- **Les objets de la surface** sont décoratifs : ils ne font rien ici, et le plan ne les montre pas. L'inventaire du noyau les montre déjà, sous le nom d'en bas que leur ont donné les caves.
 - **Les noms d'en bas** sont ceux du catalogue, que donne le réseau (bible, § 6).
+
+### Dans le code ([#84](https://github.com/DavidGiangiacomo/strates/issues/84))
+
+*Choix tranchés le 10 décembre 2026 : la vanne qui compte écrit le débit plein de toutes les sources dès l'arrivée, même de celles qui n'ont pas encore paru ; les objets de la surface n'ont rien à faire sur le plan, puisque l'inventaire les montre.*
+
+- **Les objets qui agissent ici** sont ceux de l'atelier, puissants, et ceux des caves, utiles : l'état les relit à chaque tick (`objets`, version 2 de l'état). Le réseau nomme ceux de l'atelier, que l'inventaire montre sous leur nom d'en bas.
+- **Les multiplicateurs** sont relus à chaque tick, et n'agissent qu'à la première source que le joueur relie. Jusque-là, la source 1 donne ses dix pouces et les conduites coûtent leur prix, avec ou sans objets. Avec les quatre d'un jeu correct, le débit × 2,156 et la pose ÷ 1,5 font × 3,23, sous le plafond (I2).
+- **Les affichages** écrivent le débit plein au-dessus des sources pas encore reliées :
+  - la vanne qui compte, de toutes. Celles qui n'ont pas encore paru sont dessinées pâles, à leur place, avec leur nom ; leurs tracés et leurs bassins restent cachés ;
+  - la roue peinte, de la prochaine seulement.
+
+  Ce débit compte les multiplicateurs : relier la source les éveille, et c'est celui qu'elle atteindra. Le lecteur d'écran le lit : « Source 3, à plein : 1600000 pouces ». Rien ne dit ce que le réseau en portera.
+- **L'éveil** : le carnet écrit « La vanne qui compte : en service. » à l'arrivée pour un affichage, à la première source reliée pour un multiplicateur, une fois par objet. Les raccourcis s'éveilleront avec l'opacité qui les fait agir ([#98](https://github.com/DavidGiangiacomo/strates/issues/98)), et les objets étranges au seuil ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
+- **Les objets de la surface** et ceux d'au-dessus de l'atelier, décoratifs ou inertes, ne font rien : pas d'éveil, pas de multiplicateur.
 
 ## 9. Valeur convertible
 
@@ -490,8 +504,8 @@ Les textes sont dans `src/strates/s4-reseau/textes.fr.ts`.
 - **Le rappel de reprise** : la dernière ligne du carnet, puis le nœud qui monte le plus près de la ville. Les six sources à plein, ce sont les minutes sans goulot ; sinon, « Aucun goulot. », s'il a été écrit. Le rappel ne redit pas une ligne : « Bassin bas : monte. » reste seul si le carnet vient de l'écrire. À l'arrivée, le carnet est vide, et le rappel ne dit que le lieu.
 - **L'écran de fouille** nomme la valeur convertible « Eau reçue par la ville ».
 - **Les traces** pour le fond : « Aucun goulot depuis 12 minutes. » et « Citerne qui chante : pleine. ». Le dernier relevé est une ligne du carnet. Elles comptent dans le budget du fond.
-- **L'éveil d'un objet** a sa ligne, « La roue qui retient : en service. ». Le carnet l'écrira avec les effets des objets ([#84](https://github.com/DavidGiangiacomo/strates/issues/84)).
-- **Le budget** : 350 mots sur 600, noms d'en bas compris, hors formules et traces. Le carnet en écrit 92, la légende et l'interface 73, le regard 11, la notice 154, les noms d'en bas 20. Les tests le gardent, avec les mots que la bible interdit, et ce que le réseau est seul à employer (I1) : les pouces, les muids et le point des milliers.
+- **L'éveil d'un objet** a sa ligne, « La roue qui retient : en service. ». Le carnet l'écrit depuis [#84](https://github.com/DavidGiangiacomo/strates/issues/84) (§ 8).
+- **Le budget** : 354 mots sur 600, noms d'en bas compris, hors formules et traces. Le carnet en écrit 92, la légende et l'interface 77 (dont le débit plein des objets, venu avec [#84](https://github.com/DavidGiangiacomo/strates/issues/84)), le regard 11, la notice 154, les noms d'en bas 20. Les tests le gardent, avec les mots que la bible interdit, et ce que le réseau est seul à employer (I1) : les pouces, les muids et le point des milliers.
 
 ## 12. Critère R5
 

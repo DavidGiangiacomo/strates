@@ -25,6 +25,8 @@ export interface Conduite {
 export interface LigneCarnet {
   cle: string;
   valeurs: Record<string, number>;
+  /** L'objet d'en haut qu'elle cite, par son identifiant : la vue l'écrit sous son nom d'en bas. */
+  objet?: string;
 }
 
 export interface EtatReseau {
@@ -70,8 +72,12 @@ export interface EtatReseau {
   carnet: LigneCarnet[];
   /** Les lignes écrites depuis l'arrivée : la dernière du carnet porte ce numéro. */
   ecrites: number;
-  /** Les multiplicateurs des objets d'en haut, relus à chaque tick, une fois éveillés (§ 8). */
+  /** Les multiplicateurs des objets d'en haut, relus à chaque tick ; ils agissent éveillés (§ 8). */
   multiplicateurs: { debit: number; pose: number };
+  /** Les objets d'en haut qui agissent ici, puissants ou utiles, relus à chaque tick (§ 8). */
+  objets: string[];
+  /** Ceux dont le carnet a noté l'éveil, la première fois qu'ils ont agi. */
+  eveilles: string[];
 }
 
 /**
@@ -108,5 +114,7 @@ export function etatInitial(): EtatReseau {
     carnet: [],
     ecrites: 0,
     multiplicateurs: { debit: 1, pose: 1 },
+    objets: [],
+    eveilles: [],
   };
 }

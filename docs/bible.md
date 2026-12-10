@@ -325,7 +325,7 @@ Environ 5 000 mots pour tout le jeu (§2). Chaque fiche reprend son budget dans 
 | 1 · La surface | 600 | les descriptions et l'aide ; 609 écrits |
 | 2 · Les caves | 750 | le registre, les notes en marge, l'aide ; 741 écrits, rations comprises |
 | 3 · L'atelier | 700 | la nomenclature et les légendes du plan ; 430 écrits |
-| 4 · Le réseau | 600 | le carnet de relevés et la légende du schéma ; 350 écrits |
+| 4 · Le réseau | 600 | le carnet de relevés et la légende du schéma ; 354 écrits |
 | 5 · Le chœur | 300 | des indications, et pas une phrase |
 | 6 · La dette | 850 | le livre de comptes : la strate la plus longue ; 518 écrits |
 | 7 · Le lit | 100 | les quatre phrases du jeu, et l'interface |
@@ -364,7 +364,7 @@ Jamais de résumé de la civilisation, d'indice, ni de « vous ». Les lignes «
 - **Les fiches** des strates 4, 7 et 8, et la révision de celle du chœur ([#62](https://github.com/DavidGiangiacomo/strates/issues/62), [#63](https://github.com/DavidGiangiacomo/strates/issues/63), [#65](https://github.com/DavidGiangiacomo/strates/issues/65), [#75](https://github.com/DavidGiangiacomo/strates/issues/75)) : leur § 2 part du § 4, leur § 11 du § 5 et du § 9. Celles de l'atelier, du réseau, de la dette et du lit sont faites ([`strate-3.md`](strates/strate-3.md), [`strate-4.md`](strates/strate-4.md), [`strate-6.md`](strates/strate-6.md), [`strate-7.md`](strates/strate-7.md)). Le carnet du réseau y suit la voix du § 2, et ses traces le § 5 : son dernier relevé, « Aucun goulot depuis 12 minutes. », « Citerne qui chante : pleine. ».
 - **Les textes du lit** ([#92](https://github.com/DavidGiangiacomo/strates/issues/92)) : faits ([fiche](strates/strate-7.md), § 11). Les quatre phrases du § 8, sans variante selon la dette, et une aide en quatre légendes, dans un budget de 100 mots, dont 86 écrits.
 - **Les textes de la dette** ([#74](https://github.com/DavidGiangiacomo/strates/issues/74)) : faits ([fiche](strates/strate-6.md), § 11). Le livre de comptes, ses deux fins mot pour mot celles du § 7, l'annonce de l'absence en tête du livre, et les « Usages du livre », une aide qui constate sans conseiller. Les gages s'éveillent sous leur nom d'en bas (§ 6), et les traces suivent le § 5. 509 mots écrits sur 850, puis 513 avec l'opacité ([#104](https://github.com/DavidGiangiacomo/strates/issues/104)), et 518 avec la direction artistique ([#89](https://github.com/DavidGiangiacomo/strates/issues/89)).
-- **Les textes du réseau** ([#70](https://github.com/DavidGiangiacomo/strates/issues/70)) : faits ([fiche](strates/strate-4.md), § 11). Le carnet de relevés, une ligne par fait, et la « Notice du réseau », qui constate les règles sans dire où chercher le goulot. Le quatrième bassin ne se nomme citerne qu'une fois trouvé (§ 3). Les traces suivent le § 5. 350 mots écrits sur 600, noms d'en bas compris.
+- **Les textes du réseau** ([#70](https://github.com/DavidGiangiacomo/strates/issues/70)) : faits ([fiche](strates/strate-4.md), § 11). Le carnet de relevés, une ligne par fait, et la « Notice du réseau », qui constate les règles sans dire où chercher le goulot. Le quatrième bassin ne se nomme citerne qu'une fois trouvé (§ 3). Les traces suivent le § 5. 350 mots écrits sur 600, noms d'en bas compris ; 354 avec le débit plein des objets ([#84](https://github.com/DavidGiangiacomo/strates/issues/84)).
 - **Les traces du fond** ([#109](https://github.com/DavidGiangiacomo/strates/issues/109)) : les § 5 et 7.
 
 ## 12. Questions ouvertes
