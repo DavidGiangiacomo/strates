@@ -146,11 +146,21 @@ describe("l'éveil, au carnet", () => {
     ]);
   });
 
-  it("attend leurs effets pour les raccourcis (#98) et les objets étranges (#118)", () => {
-    const p = partie(["s3-loupe", "s2-registre", "s3-boite-a-musique", "s2-corde"]);
+  it("vient dès l'arrivée pour les raccourcis, qui lèvent l'opacité (#98)", () => {
+    const p = partie(["s3-loupe", "s2-registre"]);
+    p.avancer(1);
+    expect(p.etat.eveilles).toEqual(["s2-registre", "s3-loupe"]);
+    expect(eveils(p.etat)).toEqual([
+      "Le cahier à lignes : en service.",
+      "Le regard qui grossit : en service.",
+    ]);
+  });
+
+  it("attend le seuil pour les objets étranges (#118)", () => {
+    const p = partie(["s3-boite-a-musique", "s2-corde"]);
     p.avancer(1);
     relierLaSource2(p);
-    expect(p.etat.objets).toHaveLength(4);
+    expect(p.etat.objets).toHaveLength(2);
     expect(p.etat.eveilles).toEqual([]);
     expect(eveils(p.etat)).toEqual([]);
   });

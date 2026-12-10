@@ -11,4 +11,7 @@ export const strate: DefinitionStrate<EtatReseau, ActionReseau> = {
   textes,
   // Toute l'eau reçue par la ville, en muids, écrits en entier (fiche, § 9).
   formaterValeur: (valeur) => formaterMuids(valeur),
+  // Les glyphes du noyau, sans les disques : sur le plan, ils disent qu'une source est à plein, et la
+  // vanne se dessine en quarts de disque (fiche, § 7). La vue a les siens, un par mot opaque.
+  glyphes: "◇◆□■△▽◁▷",
 };
