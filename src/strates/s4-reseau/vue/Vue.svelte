@@ -12,11 +12,13 @@
     cleDeLigne,
     conduite,
     contenance,
+    debitPlein,
     debitSource,
     ecrireLigne,
     enService,
     nomDe,
     paru,
+    pleinsEcrits,
     porte,
     prixDe,
     reliable,
@@ -87,6 +89,19 @@
   /** Les tracés qu'on voit : ceux dont les deux bouts ont paru. */
   const traces = $derived(TRACES.filter((tr) => paru(etat, tr.de) && paru(etat, tr.vers)));
   const sources = $derived(IDS_SOURCES.filter((k) => paru(etat, `source${k}`)));
+  // Le débit plein des sources, écrit par un objet d'en haut avant qu'on les relie (§ 8). Avec la
+  // vanne qui compte, les sources qui n'ont pas encore paru sont marquées d'un trait pâle, à leur
+  // place, sans leurs tracés ni leurs bassins.
+  const pleins = $derived(new Set(pleinsEcrits(etat)));
+  const pressenties = $derived(
+    IDS_SOURCES.filter((k) => pleins.has(k) && !paru(etat, `source${k}`)),
+  );
+  const plein = (k: IdSource) => formaterPouces(debitPlein(etat, k));
+  /** Une source qui n'est pas reliée, telle que le lecteur d'écran la dit. */
+  const sourceLibre = (k: IdSource) =>
+    pleins.has(k)
+      ? pourLecteur(t("source.plein", { noeud: nom(`source${k}`), debit: plein(k) }))
+      : t("source.sansDebit", { noeud: nom(`source${k}`) });
   const bassins = $derived(BASSINS.filter((b) => paru(etat, b)));
   const lignes = $derived(etat.carnet.slice(-LIGNES).reverse());
 
@@ -327,20 +342,38 @@
           {@const p = POSITIONS[n]}
           <g
             class="source"
+            data-source={k}
             class:reliee={etat.reliees[k] !== undefined}
             class:monte={monte(n)}
             role="img"
             aria-label={etat.reliees[k] === undefined
-              ? t("source.sansDebit", { noeud: nom(n) })
+              ? sourceLibre(k)
               : pourLecteur(`${nom(n)}, ${sourceDebit(k)}`)}
           >
             <circle cx={p.x} cy={p.y} r={RAYON_SOURCE} />
             <text class="nom" x={p.x} y={p.y - RAYON_SOURCE - 8} aria-hidden="true">{nom(n)}</text>
+            {#if pleins.has(k)}
+              <text class="plein" x={p.x} y={p.y - RAYON_SOURCE - 26} aria-hidden="true"
+                >{plein(k)}</text
+              >
+            {/if}
             {#if etat.reliees[k] !== undefined}
               <text class="debit" x={p.x} y={p.y + 5} aria-hidden="true"
                 >{aPlein(etat, k) ? "●" : "◐"}</text
               >
             {/if}
+          </g>
+        {/each}
+
+        {#each pressenties as k (k)}
+          {@const n = `source${k}` as IdNoeud}
+          {@const p = POSITIONS[n]}
+          <g class="source pressentie" role="img" aria-label={sourceLibre(k)} data-pressentie={k}>
+            <circle cx={p.x} cy={p.y} r={RAYON_SOURCE} />
+            <text class="nom" x={p.x} y={p.y - RAYON_SOURCE - 8} aria-hidden="true">{nom(n)}</text>
+            <text class="plein" x={p.x} y={p.y - RAYON_SOURCE - 26} aria-hidden="true"
+              >{plein(k)}</text
+            >
           </g>
         {/each}
       </svg>
@@ -578,6 +611,16 @@
   .source.monte circle {
     stroke: var(--encre);
     stroke-width: 3;
+  }
+  /* Une source que la vanne qui compte marque avant qu'elle ne paraisse : un trait pâle. */
+  .pressentie {
+    opacity: 0.45;
+  }
+  .plein {
+    font-size: 12px;
+    text-anchor: middle;
+    fill: var(--plomb);
+    font-variant-numeric: tabular-nums;
   }
   .debit {
     font-size: 14px;

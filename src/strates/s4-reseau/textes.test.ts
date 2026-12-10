@@ -139,7 +139,7 @@ describe("les textes du réseau", () => {
         .reduce((n, [, t]) => n + mots(t), 0) + NOMMES.reduce((n, a) => n + mots(a.nomDEnBas), 0);
     expect(total).toBeLessThanOrEqual(600);
     // Ce qui est écrit, pour la fiche et la bible.
-    expect(total).toBe(350);
+    expect(total).toBe(354);
   });
 });
 

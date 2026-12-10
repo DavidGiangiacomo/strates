@@ -69,6 +69,8 @@ export const textes: Record<string, string> = {
   "ouverture.4": "ouverte",
   "noeud.monte": "{noeud}, monte",
   "source.sansDebit": "{noeud}, sans débit écrit",
+  // Le débit plein d'une source pas encore reliée, qu'écrit un objet d'en haut (§ 8).
+  "source.plein": "{noeud}, à plein : {debit}",
 
   // ——— La notice du réseau : l'aide, comme la notice d'un carnet de fontainier. Elle constate les
   // règles, et ne conseille rien ; elle ne dit pas où chercher un goulot, ni rien de la fin.

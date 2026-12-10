@@ -236,3 +236,46 @@ describe("la notice du réseau (fiche, § 11)", () => {
     expect(document.querySelector("[data-test=aide]")).toBeNull();
   });
 });
+
+describe("les objets d'en haut (fiche, § 8)", () => {
+  const plein = (k: number) =>
+    texte(`[data-source="${k}"] .plein, [data-pressentie="${k}"] .plein`);
+  const dit = (selecteur: string) => document.querySelector(selecteur)?.getAttribute("aria-label");
+
+  it("avec la vanne qui compte, écrit le débit plein de chaque source, même pas encore parue", () => {
+    monter((e) => (e.objets = ["s3-compte-tours"]));
+    expect(plein(2)).toBe("4.000 pouces");
+    expect(dit('[data-source="2"]')).toBe("Source 2, à plein : 4000 pouces");
+    // Les sources qui n'ont pas paru sont marquées à leur place, sans leurs tracés ni leurs bassins.
+    expect(
+      [...document.querySelectorAll("[data-pressentie]")].map((g) =>
+        g.getAttribute("data-pressentie"),
+      ),
+    ).toEqual(["3", "4", "5", "6"]);
+    expect(plein(6)).toBe("150.000.000.000.000 pouces");
+    expect(trace(4)).toBeNull();
+    expect(document.querySelector('[data-bassin="milieu"]')).toBeNull();
+    // La source 1, à plein dès l'arrivée, n'a rien à écrire.
+    expect(document.querySelector('[data-source="1"] .plein')).toBeNull();
+  });
+
+  it("avec la roue peinte, n'écrit que la prochaine ; sans objet, aucune", () => {
+    monter((e) => (e.objets = ["s2-calendrier"]));
+    expect(plein(2)).toBe("4.000 pouces");
+    expect(document.querySelector("[data-pressentie]")).toBeNull();
+    unmount(composant!);
+    composant = null;
+    document.body.innerHTML = "";
+    monter();
+    expect(document.querySelector(".plein")).toBeNull();
+    expect(dit('[data-source="2"]')).toBe("Source 2, sans débit écrit");
+  });
+
+  it("écrit l'éveil d'un objet au carnet, sous son nom d'en bas", () => {
+    monter((e) => {
+      e.carnet = [{ cle: "carnet.eveil", valeurs: {}, objet: "s3-volant" }];
+      e.ecrites = 1;
+    });
+    expect(tous('[data-test="carnet"] li')).toEqual(["La roue qui retient : en service."]);
+  });
+});

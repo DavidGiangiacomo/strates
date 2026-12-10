@@ -505,11 +505,12 @@ describe("les objets d'en haut", () => {
   it("s'éveillent à la première source reliée : l'arrivée est la même avec ou sans eux", () => {
     const etat = logique.etatInitial({ graine: 1, journal: { strates: [] }, effets });
     avancer(etat, 12, c);
-    expect(etat.multiplicateurs).toEqual({ debit: 1, pose: 1 });
+    expect(etat.multiplicateurs).toEqual({ debit: 2, pose: 1.5 });
+    expect(debitSource(etat, 1)).toBe(10);
+    expect(prixDe(etat, 2)).toBe(24);
     expect(goulots(etat)).toEqual([]);
     agir(etat, { type: "relier", trace: 3 }, c);
     avancer(etat, 1, c);
-    expect(etat.multiplicateurs).toEqual({ debit: 2, pose: 1.5 });
     // Le débit de toutes les sources × 2, et le prix des conduites ÷ 1,5.
     expect(debitSource(etat, 1)).toBe(20);
     expect(prixDe(etat, 2)).toBe(16);

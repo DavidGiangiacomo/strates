@@ -5,6 +5,8 @@
 // déborde : c'est le signal, et le carnet nomme le goulot. Le seuil : les six sources à plein, et cinq
 // minutes sans une source ni un bassin qui monte, en présence du joueur (§ 4). L'absence se calcule
 // ici : l'eau coule à 80 %, douze heures au plus, mais les cinq minutes attendent (§ 10).
+import { artefact } from "../../../noyau/logique/artefacts";
+import { CATALOGUE } from "../../../noyau/logique/catalogue";
 import { EFFETS_NEUTRES } from "../../../noyau/logique/effets";
 import type {
   ContexteTick,
@@ -59,12 +61,41 @@ export const NOEUDS: readonly IdNoeud[] = [...ORDRE];
 
 // ——— Ce que la vue et les joueurs lisent
 
+/** Une source au moins est reliée, après la première : les multiplicateurs agissent (§ 8). */
+const multiplicateursEveilles = (etat: Readonly<EtatReseau>) =>
+  IDS_SOURCES.some((k) => k > 1 && etat.reliees[k] !== undefined);
+
+/** Ce qu'un levier multiplie à cet instant : 1 tant que ses objets dorment. */
+const enVigueur = (etat: Readonly<EtatReseau>, levier: "debit" | "pose") =>
+  multiplicateursEveilles(etat) ? etat.multiplicateurs[levier] : 1;
+
 /** Le débit d'une source à cet instant, en pouces : 0 si elle n'est pas reliée. */
 export function debitSource(etat: Readonly<EtatReseau>, k: IdSource): number {
   const t0 = etat.reliees[k];
   if (t0 === undefined) return 0;
   const x = (etat.temps - t0) / DOUBLEMENT - DOUBLEMENTS;
-  return SOURCES[k] * etat.multiplicateurs.debit * 2 ** Math.min(0, x);
+  return SOURCES[k] * enVigueur(etat, "debit") * 2 ** Math.min(0, x);
+}
+
+/**
+ * Le débit plein d'une source après la première, objets d'en haut compris : la relier les éveille,
+ * le débit écrit d'avance est donc celui qu'elle atteindra.
+ */
+export function debitPlein(etat: Readonly<EtatReseau>, k: IdSource): number {
+  return SOURCES[k] * etat.multiplicateurs.debit;
+}
+
+/**
+ * Les sources dont le plan écrit le débit plein avant qu'on les relie (§ 8) : toutes, avec la vanne
+ * qui compte, même celles qui n'ont pas encore paru ; la prochaine, avec la roue peinte. Sans objet,
+ * aucune : le débit plein d'une source ne s'écrit qu'au carnet, quand elle l'atteint. Jamais un
+ * goulot : rien ne dit ce que le réseau portera.
+ */
+export function pleinsEcrits(etat: Readonly<EtatReseau>): IdSource[] {
+  const libres = IDS_SOURCES.filter((k) => etat.reliees[k] === undefined);
+  if (etat.objets.includes(VANNE_QUI_COMPTE)) return libres;
+  if (etat.objets.includes(ROUE_PEINTE)) return libres.slice(0, 1);
+  return [];
 }
 
 /** La source est-elle à plein : reliée depuis vingt-cinq minutes ? */
@@ -118,8 +149,8 @@ export function prixDe(etat: Readonly<EtatReseau>, numero: number): number | nul
   const t = trace(numero);
   if (!t) return null;
   const c = conduite(etat, numero);
-  if (!c) return prix(t, t.pose, etat.multiplicateurs.pose);
-  return c.calibre < t.max ? prix(t, c.calibre + 1, etat.multiplicateurs.pose) : null;
+  if (!c) return prix(t, t.pose, enVigueur(etat, "pose"));
+  return c.calibre < t.max ? prix(t, c.calibre + 1, enVigueur(etat, "pose")) : null;
 }
 
 /** Un bassin est en service quand une conduite posée le touche. */
@@ -141,8 +172,13 @@ export function goulots(etat: Readonly<EtatReseau>): IdNoeud[] {
 // ——— Le carnet
 
 /** Écrit une ligne au carnet, qui ne garde que les dernières. */
-function ecrire(etat: EtatReseau, cle: string, valeurs: Record<string, number> = {}): void {
-  etat.carnet.push({ cle, valeurs });
+function ecrire(
+  etat: EtatReseau,
+  cle: string,
+  valeurs: Record<string, number> = {},
+  objet?: string,
+): void {
+  etat.carnet.push(objet === undefined ? { cle, valeurs } : { cle, valeurs, objet });
   etat.ecrites += 1;
   if (etat.carnet.length > CARNET_MAX) etat.carnet.splice(0, etat.carnet.length - CARNET_MAX);
 }
@@ -150,14 +186,47 @@ function ecrire(etat: EtatReseau, cle: string, valeurs: Record<string, number> =
 const rang = (n: IdNoeud) => NOEUDS.indexOf(n);
 
 /**
- * Les objets d'en haut (§ 8) : le débit de toutes les sources × m, et le prix des conduites ÷ m. Ils
- * s'éveillent à la première source reliée : l'arrivée est la même avec ou sans objets. Leurs autres
- * effets, et l'éveil écrit au carnet, sont l'affaire de #84.
+ * Les objets d'en haut qui peuvent agir ici : ceux de l'atelier, puissants, et ceux des caves, utiles.
+ * Ceux de la surface ne sont plus que des ornements, que montre l'inventaire du noyau.
+ */
+const D_EN_HAUT = CATALOGUE.filter((a) => a.origine === 2 || a.origine === 3);
+
+/** Les objets de l'atelier, que le réseau nomme : des pièces du réseau (§ 8 ; bible, § 6). */
+const NOMMES = CATALOGUE.filter((a) => a.origine === 3).map((a) => a.id);
+
+/** Les deux affichages (§ 8) : le débit plein de chaque source, ou de la prochaine. */
+const VANNE_QUI_COMPTE = "s3-compte-tours";
+const ROUE_PEINTE = "s2-calendrier";
+
+/**
+ * Les objets d'en haut (§ 8) : ceux qui agissent ici, et leurs multiplicateurs, le débit de toutes
+ * les sources × m et le prix des conduites ÷ m. Les multiplicateurs n'agissent qu'à la première
+ * source reliée (`enVigueur`) : l'arrivée est la même avec ou sans objets.
  */
 function lireEffets(etat: EtatReseau, effets: EffetsActifs): void {
-  const eveilles = IDS_SOURCES.some((k) => k > 1 && etat.reliees[k] !== undefined);
-  etat.multiplicateurs.debit = eveilles ? effets.multiplicateur("debit") : 1;
-  etat.multiplicateurs.pose = eveilles ? effets.multiplicateur("pose") : 1;
+  const objets = D_EN_HAUT.filter((a) => effets.niveau(a.id) !== null).map((a) => a.id);
+  // Une liste neuve à chaque tick redessinerait la vue pour rien.
+  if (objets.join() !== etat.objets.join()) etat.objets = objets;
+  etat.multiplicateurs.debit = effets.multiplicateur("debit");
+  etat.multiplicateurs.pose = effets.multiplicateur("pose");
+}
+
+/**
+ * Un objet s'éveille la première fois qu'il agit, et le carnet le note sous son nom d'en bas (§ 8) :
+ * un affichage dès l'arrivée, un multiplicateur à la première source reliée. Les raccourcis
+ * s'éveilleront avec l'opacité (#98), qui les fera agir, et les objets étranges au seuil (#118).
+ */
+function eveiller(etat: EtatReseau, ctx: ContexteTick): void {
+  for (const id of etat.objets) {
+    if (etat.eveilles.includes(id)) continue;
+    const famille = artefact(id)?.famille;
+    const agit =
+      famille === "affichage" || (famille === "multiplicateur" && multiplicateursEveilles(etat));
+    if (!agit) continue;
+    etat.eveilles.push(id);
+    ecrire(etat, "carnet.eveil", {}, id);
+    ctx.emettre({ type: "trace", cle: "objet.eveil", objet: id });
+  }
 }
 
 /**
@@ -323,7 +392,7 @@ function couler(
 function relier(etat: EtatReseau, numero: number, ctx: ContexteTick): void {
   if (!reliable(etat, numero)) return;
   const t = trace(numero)!;
-  const p = prix(t, t.pose, etat.multiplicateurs.pose);
+  const p = prix(t, t.pose, enVigueur(etat, "pose"));
   if (etat.caisse + EPSILON < p) return;
   etat.caisse = Math.max(0, etat.caisse - p);
   etat.conduites.push({ trace: numero, calibre: t.pose, vanne: 1 });
@@ -351,7 +420,7 @@ function elargir(etat: EtatReseau, numero: number): void {
   const c = conduite(etat, numero);
   const t = trace(numero);
   if (!c || !t || c.calibre >= t.max) return;
-  const p = prix(t, c.calibre + 1, etat.multiplicateurs.pose);
+  const p = prix(t, c.calibre + 1, enVigueur(etat, "pose"));
   if (etat.caisse + EPSILON < p) return;
   etat.caisse = Math.max(0, etat.caisse - p);
   c.calibre += 1;
@@ -425,6 +494,9 @@ export function ecrireLigne(etat: Readonly<EtatReseau>, l: LigneCarnet, modele: 
   if (v.conduite !== undefined) valeurs.conduite = String(v.conduite);
   if (v.debit !== undefined) valeurs.debit = formaterPouces(v.debit);
   if (v.minutes !== undefined) valeurs.minutes = String(v.minutes);
+  // L'objet, sous son nom d'en bas, en tête de ligne : « La roue qui retient : en service. »
+  const enBas = l.objet === undefined ? undefined : artefact(l.objet)?.nomDEnBas;
+  if (enBas) valeurs.objet = enBas.charAt(0).toUpperCase() + enBas.slice(1);
   return remplir(modele, valeurs);
 }
 
@@ -466,8 +538,11 @@ export function nomDe(etat: Readonly<EtatReseau>, n: IdNoeud): string {
 
 export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
   numero: 4,
-  versionEtat: 1,
-  migrations: {},
+  versionEtat: 2,
+  migrations: {
+    // Version 2 (#84) : les objets d'en haut qui agissent ici, et leur éveil. Le premier tick les relit.
+    1: (etat) => ({ ...(etat as object), objets: [], eveilles: [] }),
+  },
   pasMax: 1,
   // Le débit des sources, et le prix des conduites (§ 8).
   leviers: { principal: "debit", secondaires: ["pose"] },
@@ -482,7 +557,10 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
 
   tick(etat, dt, ctx) {
     lireEffets(etat, ctx.effets);
-    if (dt > 0) couler(etat, dt, ctx, true, null);
+    if (dt > 0) {
+      couler(etat, dt, ctx, true, null);
+      eveiller(etat, ctx);
+    }
   },
 
   agir(etat, action, ctx) {
@@ -491,6 +569,7 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
     if (action.type === "relier") relier(etat, action.trace, ctx);
     else if (action.type === "elargir") elargir(etat, action.trace);
     else if (action.type === "vanne") regler(etat, action.trace, action.ouverture);
+    eveiller(etat, ctx);
   },
 
   /**
@@ -508,11 +587,13 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
       couler(etat, dt, ctx, false, vu);
       reste -= dt;
     }
+    eveiller(etat, ctx);
     return { lignes: resumeAbsence(etat, recuAvant, vu) };
   },
 
   seuil: (etat) => ({ atteint: etat.seuilA !== null }),
   valeurConvertible: (etat) => etat.recu,
+  nommes: () => NOMMES,
 
   graphe,
   formules,
