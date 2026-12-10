@@ -218,7 +218,14 @@ Ce sont les formules des fiches (§ 3 et § 7) : le coût d'un exemplaire, la r�
   - le joueur naturel gagne dans la dette 15 points sur 15 sans objet, et 12 avec ceux d'un jeu correct ;
   - arrivé au mieux avec κ = 70, il descend au lit avec 85 s'il a laissé ses objets en haut. Comme ailleurs, ces chiffres sont un plafond : ces joueurs n'ouvrent jamais l'aide.
 
-**À venir** : les actes propres du réseau, que sa fiche définit ([`strate-4.md`](strates/strate-4.md), § 7), avec son code ([#98](https://github.com/DavidGiangiacomo/strates/issues/98)) ; ceux du chœur, avec la révision de sa fiche ([#63](https://github.com/DavidGiangiacomo/strates/issues/63)). Dans une vraie partie, le graphe ne paraît jamais dans le réseau : κ n'y dépasse pas 38, et ne monte qu'à la descente.
+**Fait par [#98](https://github.com/DavidGiangiacomo/strates/issues/98)** : le réseau branché sur κ et sur l'opacité ([fiche](strates/strate-4.md), § 7).
+- **Ses trois actes propres** entrent au barème : le goulot avant le signal (5), la route avant la source (3), et le seuil au plus juste (2), sans une conduite qui porterait son eau avec un calibre de moins. Avec « sans aide » et « sans artefact », le réseau a ses 17 points.
+- **Son opacité** porte sur les noms du plan, les unités, le rôle de la vanne et le goulot. L'eau, les conduites et leurs calibres, les jauges, les déversoirs, les nombres et les prix ne se cachent jamais. Les noms se lèvent au premier bassin qui redescend après un geste, le goulot si ce bassin avait été signalé, les unités au premier regard ouvert, la vanne à la première vanne réglée. Le regard qui grossit les lève tous dès l'arrivée, le cahier à lignes les noms et les unités. Le délai les lève tous.
+- **Mesuré par les joueurs automatiques**, comme la fiche le prévoyait :
+  - le joueur naturel accomplit le goulot avant le signal et le seuil au plus juste, le prévoyant les trois actes, « apprend » le premier seulement ;
+  - le joueur naturel gagne dans le réseau 14 points sur 17 sans objet, et 11 avec ceux d'un jeu correct. Comme ailleurs, ces chiffres sont un plafond : ces joueurs n'ouvrent jamais l'aide.
+
+**À venir** : les actes propres du chœur, avec la révision de sa fiche ([#63](https://github.com/DavidGiangiacomo/strates/issues/63)). Dans une vraie partie, le graphe ne paraît jamais dans le réseau : κ n'y dépasse pas 38, et ne monte qu'à la descente.
 
 ## 9. Questions ouvertes
 

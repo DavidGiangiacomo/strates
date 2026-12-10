@@ -18,6 +18,7 @@ import { Noyau } from "../../../noyau/logique/noyau";
 import { Registre, type StrateQuelconque } from "../../../noyau/logique/registre";
 import { textes } from "../textes.fr";
 import { logique, type EtatReseau } from ".";
+import { ACTES } from "./regles";
 
 /** Ce qu'emporte un jeu correct jusqu'au réseau : l'atelier et les caves qui y agissent encore. */
 const JEU_CORRECT = [
@@ -59,11 +60,14 @@ async function jouer(
     joueur.seconde(t);
   }
   const etat = noyau.etatStrate as EtatReseau;
+  const propres = Object.values(ACTES) as string[];
   return {
     etat,
     seuil: noyau.seuil.atteint ? etat.seuilA : null,
     points: pointsDeFouille(etat.recu),
     gestes: joueur.gestes,
+    // Les actes propres de la strate (§ 7), notés au journal.
+    actes: noyau.etat.meta.journal.strates.at(-1)!.actes.filter((a) => propres.includes(a)),
   };
 }
 
@@ -110,6 +114,19 @@ describe("les joueurs automatiques du réseau", { timeout: 30_000 }, () => {
     expect(prevoyant.etat.conduites.every((c) => c.vanne === 1)).toBe(true);
     // Ni raccourci du milieu, ni du haut : les routes 6, 9 et 13 ont suffi.
     expect(prevoyant.etat.conduites.map((c) => c.trace)).not.toContain(5);
+  });
+
+  it("accomplissent les actes de la fiche : le naturel deux, le prévoyant trois, celui qui apprend un", async () => {
+    expect((await jouer(NATUREL)).actes).toEqual([ACTES.goulotAvantLeSignal, ACTES.auPlusJuste]);
+    expect((await jouer(PREVOYANT)).actes).toEqual([
+      ACTES.goulotAvantLeSignal,
+      ACTES.routeAvantLaSource,
+      ACTES.auPlusJuste,
+    ]);
+    // Ses dix premières minutes : la conduite de la source 1 élargie pour rien.
+    expect((await jouer(APPREND)).actes).toEqual([ACTES.goulotAvantLeSignal]);
+    // Le réflexe trouve un goulot à temps, mais n'atteint pas le seuil.
+    expect((await jouer(REFLEXE)).actes).toEqual([ACTES.goulotAvantLeSignal]);
   });
 
   it("laissent le naturel s'absenter deux heures en pleine montée, et finir quand même", async () => {

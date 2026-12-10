@@ -379,6 +379,44 @@ Au mieux, le joueur arrive avec κ = 38. Les joueurs automatiques de l'atelier y
 7. la ville : le calibre n coûte 2,4 × 10ⁿ⁻¹ muids, trois fois plus sur les routes lointaines ;
 8. la ville : la valeur convertible, toute l'eau reçue.
 
+### Dans le code ([#98](https://github.com/DavidGiangiacomo/strates/issues/98))
+
+*Choix tranchés le 10 décembre 2026 : la notice dit les règles avec les glyphes du plan, et l'ouvrir ne lève rien ; tant que le rôle de la vanne est opaque, ses cinq positions sont des quarts de disque, ○ ◔ ◑ ◕ ●, de fermée à ouverte, sans légende.*
+
+- **Chaque mot opaque a son glyphe**, le même partout où la strate écrit : le plan, l'en-tête, le regard, le carnet, la notice et les lecteurs d'écran.
+
+  | Mot | Glyphe | Mot | Glyphe |
+  |---|---|---|---|
+  | source | ◇ | pouce | △ |
+  | ville | ◆ | ligne | ▽ |
+  | bassin | □ | muid | ◁ |
+  | citerne | ■ | conduite | ▷ |
+  | goulot | ▲ | vanne | ◑ |
+
+  Ainsi « Provision 10 ◁ », « La ◆ reçoit 10 △ » et « ◇ 1 : monte. ». Le mot se remplace entier, au singulier comme au pluriel.
+- **Le nom d'un objet reste en clair** au carnet (« La vanne qui compte : en service. ») : l'inventaire le montre déjà.
+- **Le rôle de la vanne** : tant qu'il est opaque, le regard ne dit pas l'ouverture, la vanne n'a pas de légende, et ses positions sont des quarts de disque. Ils sont dessinés, et le caractère reste, sans se voir, pour les lecteurs d'écran : bien des polices manquent ◔ ◑ ◕.
+- **Les levées par l'usage** :
+  - les noms, la première fois qu'une montée cesse après un geste : un bassin ou une source redescend ;
+  - le goulot, si ce nœud avait été signalé ;
+  - la vanne, à la première vanne réglée ;
+  - les unités, au premier regard ouvert.
+- **Les raccourcis** : le regard qui grossit lève les quatre, le cahier à lignes les noms et les unités. Ils s'éveillent dès l'arrivée : « Le regard qui grossit : en service. »
+- **Le délai** vaut 10 min 29 s à κ = 34.
+- **Au graphe**, les noms des nœuds sont des glyphes du noyau. L'alphabet de la strate est ◇◆□■△▽◁▷, sans disque : ● et ◐ marquent les sources sur le plan, et les quarts sont à la vanne.
+- **Les actes se constatent** :
+  - le goulot avant le signal, à l'instant où une montée cesse après un geste, si le nœud n'avait pas été signalé ;
+  - la route avant la source, quand la source 3, 4 ou 6 est reliée alors que sa route est déjà posée ;
+  - au plus juste, au seuil : chaque conduite ouverte est à son calibre de pose, ou porte plus que le calibre d'en dessous, à sa vanne.
+- **Mesuré par les joueurs automatiques**, comme la fiche le prévoyait :
+  - le naturel, le parfait, le distrait et le prudent accomplissent le goulot avant le signal et le seuil au plus juste ;
+  - le prévoyant accomplit les trois actes ;
+  - « apprend » n'accomplit que le premier : il a élargi le tracé 1, qui porte ses dix pouces au calibre 2 ;
+  - « sans vannes », « moins cher » et le réflexe n'accomplissent que le premier, et n'atteignent pas le seuil.
+- **Ce que gagne le joueur naturel** dans le réseau : 14 points sur 17 sans objet, et 11 avec ceux d'un jeu correct. Le prévoyant en gagne 17, ou 14.
+- **Arrivé avec κ = 34**, le joueur naturel voit les noms se lever à 2 min 42 s, et le reste au délai : ces joueurs n'ouvrent jamais un regard. Avec les objets d'un jeu correct, tout est levé dès l'arrivée.
+- **Le résumé d'une absence et le rappel** restent en clair, comme dans la dette. Le rappel ne vient qu'après une demi-heure d'absence, quand tout est levé. Le résumé paraît dès une minute : il peut nommer un bassin dont le nom est encore opaque. C'est accepté.
+
 ## 8. Artefacts reçus
 
 Les objets de l'atelier sont **puissants**, ceux des caves **utiles**, ceux de la surface **décoratifs**. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), et leurs effets sont codés par [#84](https://github.com/DavidGiangiacomo/strates/issues/84) (« Dans le code », plus bas). Ce sont des pièces du réseau, nommées par ce qu'elles font au flux ([bible](../bible.md), § 6) : « la vanne qui compte », « la roue qui retient ».
@@ -434,7 +472,7 @@ Les objets de l'atelier sont **puissants**, ceux des caves **utiles**, ceux de l
   - la roue peinte, de la prochaine seulement.
 
   Ce débit compte les multiplicateurs : relier la source les éveille, et c'est celui qu'elle atteindra. Le lecteur d'écran le lit : « Source 3, à plein : 1600000 pouces ». Rien ne dit ce que le réseau en portera.
-- **L'éveil** : le carnet écrit « La vanne qui compte : en service. » à l'arrivée pour un affichage, à la première source reliée pour un multiplicateur, une fois par objet. Les raccourcis s'éveilleront avec l'opacité qui les fait agir ([#98](https://github.com/DavidGiangiacomo/strates/issues/98)), et les objets étranges au seuil ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
+- **L'éveil** : le carnet écrit « La vanne qui compte : en service. » à l'arrivée pour un affichage, à la première source reliée pour un multiplicateur, une fois par objet. Les raccourcis s'éveillent dès l'arrivée, depuis l'opacité qui les fait agir ([#98](https://github.com/DavidGiangiacomo/strates/issues/98), § 7). Les objets étranges s'éveilleront au seuil ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
 - **Les objets de la surface** et ceux d'au-dessus de l'atelier, décoratifs ou inertes, ne font rien : pas d'éveil, pas de multiplicateur.
 
 ## 9. Valeur convertible

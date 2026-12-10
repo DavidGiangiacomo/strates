@@ -6,6 +6,8 @@
   // un clic sur une conduite posée ouvre son regard : son débit, son calibre, « élargir », et sa
   // vanne. À droite, le carnet de relevés, la ligne la plus récente en haut. Les nombres s'écrivent
   // en entier, les milliers séparés d'un point, et se disent sans séparateur aux lecteurs d'écran.
+  // Tant qu'ils sont opaques, les noms du plan, les unités et le goulot s'écrivent en glyphes, et la
+  // vanne se dessine en quarts de disque, sans légende (fiche, § 7).
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
     aPlein,
@@ -30,11 +32,13 @@
     type Ouverture,
   } from "../logique";
   import { formaterMuids, formaterPouces, pourLecteur, remplir } from "../logique/notation";
+  import { masquer, QUARTS } from "../logique/opacite";
   import {
     BASSINS,
     capacite,
     EPSILON,
     IDS_SOURCES,
+    OPAQUES,
     OUVERTURES,
     trace,
     TRACES,
@@ -51,7 +55,7 @@
     VILLE,
   } from "./plan";
 
-  let { etat, agir, o, mode, noyau }: ProprietesVue<EtatReseau, ActionReseau> = $props();
+  let { etat, agir, o, lisible, mode, noyau }: ProprietesVue<EtatReseau, ActionReseau> = $props();
 
   /** Les lignes du carnet que la vue montre. */
   const LIGNES = 10;
@@ -83,8 +87,14 @@
   }
   const regard = $derived(choisie === null ? undefined : conduite(etat, choisie));
 
-  const t = (cle: string, valeurs: Record<string, string> = {}) => remplir(o(cle), valeurs);
-  const nom = (n: IdNoeud) => nomDe(etat, n);
+  /** Les éléments encore opaques (§ 7) : leurs mots s'écrivent en glyphes. */
+  const opaques = $derived(new Set(Object.values(OPAQUES).filter((e) => !lisible(e))));
+  /** Un texte, ses mots opaques changés en glyphes ; les nombres restent. */
+  const m = (texte: string) => masquer(texte, opaques);
+  const t = (cle: string, valeurs: Record<string, string> = {}) => remplir(m(o(cle)), valeurs);
+  const nom = (n: IdNoeud) => m(nomDe(etat, n));
+  const pouces = (x: number) => m(formaterPouces(x));
+  const muids = (x: number) => m(formaterMuids(x));
 
   /** Les tracés qu'on voit : ceux dont les deux bouts ont paru. */
   const traces = $derived(TRACES.filter((tr) => paru(etat, tr.de) && paru(etat, tr.vers)));
@@ -96,7 +106,7 @@
   const pressenties = $derived(
     IDS_SOURCES.filter((k) => pleins.has(k) && !paru(etat, `source${k}`)),
   );
-  const plein = (k: IdSource) => formaterPouces(debitPlein(etat, k));
+  const plein = (k: IdSource) => pouces(debitPlein(etat, k));
   /** Une source qui n'est pas reliée, telle que le lecteur d'écran la dit. */
   const sourceLibre = (k: IdSource) =>
     pleins.has(k)
@@ -121,12 +131,12 @@
     if (!actif) return;
     if (conduite(etat, numero)) {
       choisie = choisie === numero ? null : numero;
-      return;
-    }
-    if (reliable(etat, numero)) {
+    } else if (reliable(etat, numero)) {
       agir({ type: "relier", trace: numero });
       choisie = numero;
-    }
+    } else return;
+    // Le premier regard ouvert lève les unités (§ 7) : il donne un débit sur ce que la conduite porte.
+    if (choisie !== null && !lisible(OPAQUES.unites)) agir({ type: "regarder" });
   }
 
   function clavier(e: KeyboardEvent, numero: number): void {
@@ -146,7 +156,7 @@
   /** Le prix écrit, ou « au plus large ». */
   function prixEcrit(numero: number): string | null {
     const p = prixDe(etat, numero);
-    return p === null ? null : formaterMuids(p);
+    return p === null ? null : muids(p);
   }
 
   /** Un tracé, tel que le lecteur d'écran le dit. */
@@ -170,18 +180,30 @@
         conduite: String(numero),
         de,
         vers,
-        debit: formaterPouces(debit(c)),
-        capacite: formaterPouces(porte(c)),
+        debit: pouces(debit(c)),
+        capacite: pouces(porte(c)),
       }),
     );
   }
 
   /** Une ligne du carnet, ses nombres écrits, à travers l'opacité. */
-  const ligne = (l: LigneCarnet) => ecrireLigne(etat, l, o(cleDeLigne(l)));
+  const ligne = (l: LigneCarnet) => ecrireLigne(etat, l, o(cleDeLigne(l)), m);
 
-  const libelleOuverture = (x: Ouverture) => o(`ouverture.${x * 4}`);
-  const recoit = $derived(formaterPouces(etat.recoit));
-  const sourceDebit = (k: IdSource) => formaterPouces(debitSource(etat, k));
+  /** Une ouverture de la vanne : son mot, ou, tant que son rôle est opaque, un quart de disque. */
+  const libelleOuverture = (x: Ouverture) =>
+    opaques.has(OPAQUES.vanne) ? QUARTS[x * 4]! : o(`ouverture.${x * 4}`);
+  /**
+   * Le quart de disque dessiné : les caractères ◔ ◑ ◕ manquent à bien des polices, et la police de
+   * repli n'en montre que la part noire. Le caractère reste, sans se voir, pour les lecteurs.
+   */
+  const secteur = (f: number) => {
+    const a = 2 * Math.PI * f;
+    const x = (8 + 6 * Math.sin(a)).toFixed(3);
+    const y = (8 - 6 * Math.cos(a)).toFixed(3);
+    return `M 8 8 L 8 2 A 6 6 0 ${f > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
+  };
+  const recoit = $derived(pouces(etat.recoit));
+  const sourceDebit = (k: IdSource) => pouces(debitSource(etat, k));
   const surTrace = (numero: number) => {
     const { x1, y1, x2, y2 } = bouts(trace(numero)!.de, trace(numero)!.vers);
     return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
@@ -194,16 +216,14 @@
   <header class="haut">
     <p>
       <span class="libelle">{o("provision")}</span>
-      <strong aria-label={pourLecteur(formaterMuids(etat.caisse))}
-        >{formaterMuids(etat.caisse)}</strong
-      >
+      <strong aria-label={pourLecteur(muids(etat.caisse))}>{muids(etat.caisse)}</strong>
     </p>
     <p data-test="recoit" aria-label={pourLecteur(t("ville.recoit", { debit: recoit }))}>
       {t("ville.recoit", { debit: recoit })}
     </p>
     <p>
       <span class="libelle">{o("compteur")}</span>
-      <strong aria-label={pourLecteur(formaterMuids(etat.recu))}>{formaterMuids(etat.recu)}</strong>
+      <strong aria-label={pourLecteur(muids(etat.recu))}>{muids(etat.recu)}</strong>
     </p>
     <button
       type="button"
@@ -229,8 +249,8 @@
       <h2 id="aide-titre">{o("aide.titre")}</h2>
       <dl>
         {#each NOTICE as partie (partie)}
-          <dt>{o(`aide.${partie}.titre`)}</dt>
-          <dd>{o(`aide.${partie}`)}</dd>
+          <dt>{m(o(`aide.${partie}.titre`))}</dt>
+          <dd>{m(o(`aide.${partie}`))}</dd>
         {/each}
       </dl>
       <button type="button" class="refermer" onclick={refermerAide}>{o("aide.fermer")}</button>
@@ -249,7 +269,7 @@
           aria-hidden="true"
         />
         <text class="nom" x={POSITIONS.ville.x} y={VILLE.y + 36} aria-hidden="true"
-          >{o("noeud.ville")}</text
+          >{nom("ville")}</text
         >
 
         {#each traces as tr (tr.numero)}
@@ -389,18 +409,20 @@
             aria-label={pourLecteur(
               t("regard.conduite", {
                 conduite: String(numero),
-                debit: formaterPouces(debit(regard)),
-                capacite: formaterPouces(capacite(regard.calibre)),
+                debit: pouces(debit(regard)),
+                capacite: pouces(capacite(regard.calibre)),
               }),
             )}
           >
             {t("regard.conduite", {
               conduite: String(numero),
-              debit: formaterPouces(debit(regard)),
-              capacite: formaterPouces(capacite(regard.calibre)),
+              debit: pouces(debit(regard)),
+              capacite: pouces(capacite(regard.calibre)),
             })}
           </p>
-          <p>{t("regard.vanne", { ouverture: libelleOuverture(regard.vanne) })}</p>
+          {#if !opaques.has(OPAQUES.vanne)}
+            <p>{t("regard.vanne", { ouverture: libelleOuverture(regard.vanne) })}</p>
+          {/if}
           <p class="gestes">
             {#if prixDe(etat, numero) === null}
               <span>{o("geste.auPlusLarge")}</span>
@@ -416,7 +438,7 @@
             {/if}
           </p>
           <fieldset class="vanne" disabled={!actif}>
-            <legend>{o("vanne")}</legend>
+            {#if !opaques.has(OPAQUES.vanne)}<legend>{o("vanne")}</legend>{/if}
             {#each OUVERTURES as x (x)}
               <label>
                 <input
@@ -425,7 +447,16 @@
                   checked={regard.vanne === x}
                   onchange={() => vanne(numero, x)}
                 />
-                {libelleOuverture(x)}
+                {#if opaques.has(OPAQUES.vanne)}
+                  <svg class="quart" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6" />
+                    {#if x === 1}<circle class="plein" cx="8" cy="8" r="6" />
+                    {:else if x > 0}<path class="plein" d={secteur(x)} />{/if}
+                  </svg>
+                  <span class="lecteur">{libelleOuverture(x)}</span>
+                {:else}
+                  {libelleOuverture(x)}
+                {/if}
               </label>
             {/each}
           </fieldset>
@@ -517,7 +548,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  svg {
+  .plan svg {
     width: 100%;
     height: auto;
     display: block;
@@ -527,7 +558,7 @@
     overflow-x: auto;
   }
   @media (max-width: 760px) {
-    svg {
+    .plan svg {
       min-width: 780px;
     }
   }
@@ -658,6 +689,31 @@
   .vanne legend {
     padding: 0;
     margin-bottom: 0.2rem;
+  }
+  .vanne label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .quart {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+  .quart .plein {
+    fill: currentColor;
+  }
+  .lecteur {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .carnet ol {
     list-style: none;
