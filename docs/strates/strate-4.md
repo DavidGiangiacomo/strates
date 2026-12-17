@@ -301,11 +301,11 @@ Schéma, conduites, jauges (§5). Le design parlait de câbles : ici, ce sont de
 - **Disposition** :
   - **le plan**, au centre et au plus grand : les sources en haut, la ville en bas, les bassins entre les deux. Les conduites posées sont des traits d'autant plus épais que leur calibre est fort, où l'eau coule visiblement. Les tracés libres sont en pointillés ;
   - **les jauges**, sur chaque bassin : une colonne graduée, son niveau de service, son bord, et le déversoir qui coule au-dessus ;
-  - **le regard**, sous la conduite qu'on survole ou qu'on choisit : son débit, son calibre, sa vanne, et les deux gestes, élargir et relier, avec leur prix ;
+  - **le regard**, au pied de la conduite qu'on choisit : son débit, son calibre, sa vanne, et les deux gestes, élargir et relier, avec leur prix ;
   - **le carnet de relevés**, à droite : ses dernières lignes, la plus récente en haut ;
   - **la ville**, en bas, avec son compteur, et la provision.
-- **Palette** : la pierre claire d'un mur de bassin, un calcaire chaud ; le gris du plomb pour les conduites ; l'eau en bleu clair ; les jauges sur un émail blanc, en chiffres noirs ; l'écume blanche du déversoir. Pas de couleur d'alarme : un goulot se dit par l'écume et par le carnet. Ni le papier gris-vert, le graphite et le vermillon de l'atelier, ni l'argile et le rouge de la dette, ni le bleu nuit du chœur. À vérifier avec [#83](https://github.com/DavidGiangiacomo/strates/issues/83), contre la surface surtout : c'est l'autre strate claire.
-- **Typographie** : une italique à la plume pour les légendes du plan et le carnet (Palatino, sinon une italique à empattements). Les chiffres sont à chasse fixe, alignés en colonne, comme dans un carnet réglé. Les longs nombres doivent se lire d'un coup d'œil : le point des milliers y aide.
+- **Palette** : la pierre claire d'un mur de bassin, un calcaire chaud ; le gris du plomb pour les conduites ; l'eau en bleu clair ; les jauges sur un émail blanc, en chiffres noirs ; l'écume blanche du déversoir. Pas de couleur d'alarme : un goulot se dit par l'écume et par le carnet. Ni le papier gris-vert, le graphite et le vermillon de l'atelier, ni l'argile et le rouge de la dette, ni le bleu nuit du chœur. Vérifié avec [#83](https://github.com/DavidGiangiacomo/strates/issues/83) contre la surface, l'autre strate claire : le calcaire est plus sombre et plus chaud que son fond.
+- **Typographie** : une italique à la plume pour les légendes du plan et le carnet (Hoefler Text ou Garamond, sinon une italique à empattements ; le Palatino est aux caves). Les chiffres sont à chasse fixe, alignés en colonne, comme dans un carnet réglé. Les longs nombres doivent se lire d'un coup d'œil : le point des milliers y aide.
 - **Mouvement** : l'eau coule le long des conduites, d'autant plus vite qu'elles sont chargées. Une jauge monte et descend en douceur. Rien d'autre ne bouge.
 - **Sons** :
   - l'eau dans les conduites : un ruissellement continu, plus large à mesure que la ville reçoit ;
@@ -319,7 +319,7 @@ Schéma, conduites, jauges (§5). Le design parlait de câbles : ici, ce sont de
   Pas de musique.
 - **Jouable sans le son.** Le son ne dit rien que le plan ne montre.
 - **Accessibilité** :
-  - *clavier* : la tabulation passe de nœud en nœud, puis aux conduites ; Entrée ouvre le regard ; E élargit, R relie, et V fait tourner la vanne d'un quart ;
+  - *clavier* : la tabulation passe de nœud en nœud, puis aux conduites ; Entrée ouvre le regard ; E élargit, R relie, et V ferme la vanne d'un quart, Maj+V l'ouvre ;
   - *couleurs* : aucune information ne tient à la teinte seule. Une conduite pleine est dessinée en double trait, et un bassin qui monte porte une flèche ;
   - *moins de mouvement* : l'eau ne coule plus, et des hachures fixes disent qu'elle passe ;
   - *lecteurs d'écran* : un nœud se lit en mots (« Bassin haut, monte, deux sorties pleines »), une conduite aussi (« Conduite 9, 256.000.000.000 pouces sur 1.000.000.000.000, vanne ouverte »). Chaque ligne du carnet s'annonce quand elle s'écrit.
@@ -328,8 +328,8 @@ Schéma, conduites, jauges (§5). Le design parlait de câbles : ici, ce sont de
 
 ### Dans le code ([#69](https://github.com/DavidGiangiacomo/strates/issues/69))
 
-La vue est un schéma sobre, en attendant la direction artistique ([#83](https://github.com/DavidGiangiacomo/strates/issues/83)) : `vue/Vue.svelte`, et le dessin du plan dans `vue/plan.ts`.
-- **En haut** : la provision, ce que reçoit la ville et le compteur.
+La vue est dans `vue/Vue.svelte`, et le dessin du plan dans `vue/plan.ts`. Elle était un schéma sobre ; la direction artistique l'a habillée depuis ([#83](https://github.com/DavidGiangiacomo/strates/issues/83), plus bas).
+- **Sous le plan** : la provision, ce que reçoit la ville et le compteur.
 - **Le plan** : les sources, les bassins et leurs jauges, et la ville.
   - Les conduites posées s'épaississent avec leur calibre, et une conduite pleine porte un double trait.
   - Les tracés libres sont en pointillés, avec leur numéro et leur prix. Un clic, ou Entrée, pose la conduite.
@@ -338,6 +338,55 @@ La vue est un schéma sobre, en attendant la direction artistique ([#83](https:/
 - **Le carnet de relevés** met sa ligne la plus récente en haut, et les lecteurs d'écran l'entendent.
 - **Sur un téléphone**, le plan garde une taille lisible et défile en largeur, sans élargir la page.
 - **Comme l'atelier**, le réseau n'est inscrit au registre qu'en développement. Les outils de développement y sautent, ou juste avant la dernière source.
+
+### Dans le code ([#83](https://github.com/DavidGiangiacomo/strates/issues/83))
+
+*Choix tranchés le 17 décembre 2026 : un calcaire appareillé ; une italique Garamond ; le regard posé sur le plan ; le clavier et les lecteurs d'écran dans le même lot.*
+
+- **La palette** (`vue/theme.ts`) :
+  - un calcaire chaud, nettement plus sombre que le fond de la surface ;
+  - l'encre presque noire, à 11,3:1 sur le calcaire, et la margelle des bassins, à 5,4:1 ;
+  - le gris du plomb pour les conduites, et l'eau en bleu clair, sur un émail blanc pour les jauges ;
+  - pas de rouge : un goulot se dit par l'écume et par le carnet. Les tests gardent les contrastes, et l'absence d'alarme.
+- **La police** : une italique Garamond, Hoefler Text d'abord, sinon Garamond ou Cochin. Les chiffres sont tabulaires.
+- **Le mur** : derrière le plan, un appareil de pierres de taille, aux joints tracés à peine, une pierre sur deux d'un ton plus clair.
+- **La disposition** :
+  - le plan, au plus large ;
+  - dessous, sur une bande de pavés, ce que reçoit la ville, la provision, le compteur et l'aide ;
+  - à droite, le carnet, une page réglée.
+
+  Sur un téléphone, le carnet passe sous le plan, et le plan défile en largeur.
+- **Les conduites** sont des tubes de plomb, d'autant plus épais que leur calibre est fort. L'eau y coule en un filet :
+  - d'autant plus large que la conduite est chargée ;
+  - d'autant plus vite aussi.
+
+  Une conduite pleine porte un double trait ; un tracé libre reste en pointillés, avec son numéro et son prix.
+- **Les jauges**, au bord de chaque bassin : une colonne d'émail, le niveau de service, trois graduations et le bord. L'eau du bassin monte avec elle. Un bassin qui monte porte une flèche ; s'il déborde, l'eau du déversoir coule en écume à sa gauche.
+- **Les sources** sont des vasques : un disque plein d'eau à plein, un demi-disque pendant qu'elles montent.
+- **La ville** est une arcade, sous son nom.
+- **Le regard** est une plaque posée sur le plan, au pied de la conduite choisie :
+  - il s'ouvre au clic, ou à Entrée, et non au survol, où il gênerait le tracé ;
+  - il se retourne près du bord droit, et vers le haut dans le bas du plan ;
+  - il se ferme par sa croix, par Échap, ou par un second clic ;
+  - sur un téléphone, il passe sous le plan.
+- **Le clavier** :
+  - la tabulation passe de nœud en nœud, puis aux conduites ;
+  - Entrée ou Espace ouvre le regard, ou pose un tracé libre ;
+  - R relie un tracé libre ; E élargit une conduite, si la caisse le permet ;
+  - V ferme la vanne d'un quart, Maj+V l'ouvre ;
+  - Échap ferme l'aide, puis le regard.
+- **Les lecteurs d'écran** :
+  - un nœud se dit en mots : « Bassin haut, monte, deux sorties pleines », « Source 1, 10 pouces, une sortie pleine » ;
+  - une conduite donne son débit sur son calibre, et sa vanne quand elle se lit.
+
+  Les noms et les unités restent opaques tant qu'ils le sont à l'œil (§ 7).
+- **Moins de mouvement** : le filet ne coule plus, ses hachures restent fixes et disent que l'eau passe. Les jauges changent d'un coup.
+- **À l'écran de fouille** : l'eau reçue s'écrit dans l'italique du réseau, à l'encre, sur le calcaire (`apparenceValeur`).
+- **Les textes** : 359 mots, avec ce que les lecteurs d'écran disent des nœuds (§ 11).
+- **Écarts à la fiche** :
+  - Garamond plutôt que Palatino, que les caves ont déjà ;
+  - V ferme, et Maj+V ouvre : une touche pour chaque sens ;
+  - le regard s'ouvre au clic, et non au survol.
 
 ## 7. Opacité et Compréhension
 
@@ -543,7 +592,7 @@ Les textes sont dans `src/strates/s4-reseau/textes.fr.ts`.
 - **L'écran de fouille** nomme la valeur convertible « Eau reçue par la ville ».
 - **Les traces** pour le fond : « Aucun goulot depuis 12 minutes. » et « Citerne qui chante : pleine. ». Le dernier relevé est une ligne du carnet. Elles comptent dans le budget du fond.
 - **L'éveil d'un objet** a sa ligne, « La roue qui retient : en service. ». Le carnet l'écrit depuis [#84](https://github.com/DavidGiangiacomo/strates/issues/84) (§ 8).
-- **Le budget** : 354 mots sur 600, noms d'en bas compris, hors formules et traces. Le carnet en écrit 92, la légende et l'interface 77 (dont le débit plein des objets, venu avec [#84](https://github.com/DavidGiangiacomo/strates/issues/84)), le regard 11, la notice 154, les noms d'en bas 20. Les tests le gardent, avec les mots que la bible interdit, et ce que le réseau est seul à employer (I1) : les pouces, les muids et le point des milliers.
+- **Le budget** : 359 mots sur 600, noms d'en bas compris, hors formules et traces. Le carnet en écrit 92, la légende et l'interface 85 (dont le débit plein des objets, venu avec [#84](https://github.com/DavidGiangiacomo/strates/issues/84), et ce que les lecteurs d'écran disent des nœuds, venu avec [#83](https://github.com/DavidGiangiacomo/strates/issues/83)), le regard 8, la notice 154, les noms d'en bas 20. Les tests le gardent, avec les mots que la bible interdit, et ce que le réseau est seul à employer (I1) : les pouces, les muids et le point des milliers.
 
 ## 12. Critère R5
 

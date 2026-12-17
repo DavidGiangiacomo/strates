@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// La vue du réseau (fiche, § 6), en schéma sobre : le plan, ses tracés et ses conduites, le regard,
-// le carnet de relevés, la provision et ce que reçoit la ville.
+// La vue du réseau (fiche, § 6) : le plan sur son mur de calcaire, ses tracés et ses conduites, les
+// jauges et les déversoirs, le regard posé sur le plan, le clavier, le carnet de relevés, et sous le
+// plan, la ville : ce qu'elle reçoit, la provision et le compteur.
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { strate } from "..";
@@ -8,6 +9,8 @@ import type { CommandesNoyau, ContexteTick, SonStrate } from "../../../noyau/log
 import { logique, type ActionReseau, type EtatReseau } from "../logique";
 import { etatInitial } from "../logique/etat";
 import { OPAQUES } from "../logique/regles";
+import { SERVICE } from "./plan";
+import { PALETTE } from "./theme";
 import Vue from "./Vue.svelte";
 
 const commandes: CommandesNoyau = { demanderFouille() {}, ouvrirAide() {}, terminer() {} };
@@ -74,13 +77,17 @@ const cliquer = (e: Element | null) => {
   flushSync();
 };
 
-describe("le haut du plan", () => {
-  it("montre la provision, ce que reçoit la ville et le compteur, en entier", () => {
+describe("la ville, sous le plan", () => {
+  it("montre ce que reçoit la ville, la provision et le compteur, en entier", () => {
     const { avancer } = monter();
     avancer(60);
-    expect(texte(".haut")).toContain("Provision 10 muids");
+    expect(texte('[data-test="ville"]')).toContain("Provision 10 muids");
     expect(texte('[data-test="recoit"]')).toBe("La ville reçoit 10 pouces.");
-    expect(texte(".haut")).toContain("Compteur 10 muids");
+    expect(texte('[data-test="ville"]')).toContain("Compteur 10 muids");
+    // Elle vient après le plan.
+    const plan = document.querySelector(".plan")!;
+    const ville = document.querySelector('[data-test="ville"]')!;
+    expect(plan.compareDocumentPosition(ville) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("écrit les grands nombres avec le point des milliers, et les dit sans séparateur", () => {
@@ -88,8 +95,8 @@ describe("le haut du plan", () => {
       e.caisse = 1_234_567;
       e.recoit = 4_010;
     });
-    expect(texte(".haut")).toContain("Provision 1.234.567 muids");
-    const provision = document.querySelector(".haut strong")!;
+    expect(texte('[data-test="ville"]')).toContain("Provision 1.234.567 muids");
+    const provision = document.querySelector('[data-test="ville"] strong')!;
     expect(provision.getAttribute("aria-label")).toBe("1234567 muids");
     expect(document.querySelector('[data-test="recoit"]')!.getAttribute("aria-label")).toBe(
       "La ville reçoit 4010 pouces.",
@@ -136,7 +143,7 @@ describe("le plan", () => {
     appliquer();
     avancer(1);
     const bas = document.querySelector('[data-bassin="bas"]')!;
-    expect(bas.getAttribute("aria-label")).toBe("Bassin bas, monte");
+    expect(bas.getAttribute("aria-label")).toBe("Bassin bas, monte, une sortie pleine");
     expect(bas.querySelector(".fleche")).not.toBeNull();
     // Sa conduite d'aval porte tout ce qu'elle peut : elle est dessinée en double trait.
     expect(trace(2)!.classList.contains("pleine")).toBe(true);
@@ -299,7 +306,7 @@ describe("l'opacité (fiche, § 7)", () => {
   it("écrit en glyphes les noms du plan et les unités, et garde les nombres", () => {
     const { avancer } = monter(() => {}, "jeu", TOUT);
     avancer(60);
-    expect(texte(".haut")).toContain("Provision 10 ◁");
+    expect(texte('[data-test="ville"]')).toContain("Provision 10 ◁");
     expect(texte('[data-test="recoit"]')).toBe("La ◆ reçoit 10 △.");
     expect(tous("[data-source] .nom")).toEqual(["◇ 1", "◇ 2"]);
     expect(tous("[data-bassin] .nom")).toEqual(["□ bas"]);
@@ -365,5 +372,157 @@ describe("l'opacité (fiche, § 7)", () => {
     expect(notice).toContain("Un △ vaut cent quarante-quatre ▽, et verse un ◁ par minute.");
     expect(notice).toContain("Le □");
     expect(notice).not.toMatch(/sources?|bassins?|conduites?|pouces?|muids?|vannes?/i);
+  });
+});
+
+describe("le dessin du plan (fiche, § 6)", () => {
+  it("pose le réseau sur un mur de calcaire, dans ses couleurs", () => {
+    monter();
+    const style = document.querySelector<HTMLElement>(".reseau")!.getAttribute("style")!;
+    expect(style).toContain(`--calcaire: ${PALETTE.calcaire}`);
+    expect(style).toContain("--appareil: url(");
+  });
+
+  it("fait couler l'eau dans les conduites, plus vite quand elles sont chargées", () => {
+    const { avancer } = monter((e) => (e.conduites[1]!.calibre = 3));
+    avancer(1);
+    // La conduite 1 porte ses dix pouces : pleine, en double trait, l'eau au plus vite.
+    expect(trace(1)!.querySelector(".double")).not.toBeNull();
+    const vite = trace(1)!.querySelector<SVGElement>(".filet")!.style.animationDuration;
+    // La conduite 2, au calibre 3, n'en porte qu'un centième : un filet, qui coule lentement.
+    expect(trace(2)!.querySelector(".double")).toBeNull();
+    const lent = trace(2)!.querySelector<SVGElement>(".filet")!.style.animationDuration;
+    expect(Number.parseFloat(vite)).toBeLessThan(Number.parseFloat(lent));
+    // Un tracé libre n'a pas d'eau.
+    expect(trace(3)!.querySelector(".filet")).toBeNull();
+    expect(trace(3)!.querySelector(".pointille")).not.toBeNull();
+  });
+
+  it("donne à chaque bassin sa jauge : l'eau à son niveau de service, puis au bord quand il déborde", () => {
+    const { appliquer, avancer } = monter((e) => (e.caisse = 2));
+    const eau = () =>
+      document.querySelector<SVGElement>('[data-bassin="bas"] .eau')!.style.transform;
+    expect(eau()).toBe(`scaleY(${SERVICE})`);
+    expect(document.querySelectorAll('[data-bassin="bas"] .jauge line').length).toBe(5);
+    cliquer(trace(3));
+    appliquer();
+    avancer(240);
+    const bas = document.querySelector('[data-bassin="bas"]')!;
+    expect(eau()).toBe("scaleY(1)");
+    // Le déversoir écume, et se dit.
+    expect(bas.querySelector(".deversoir")).not.toBeNull();
+    expect(bas.getAttribute("aria-label")).toBe("Bassin bas, déborde, une sortie pleine");
+  });
+
+  it("dessine une source à plein d'un disque, et pendant sa montée d'un demi-disque", () => {
+    const { appliquer, avancer } = monter((e) => (e.caisse = 2));
+    expect(document.querySelector('[data-source="1"] .debit.aplein')).not.toBeNull();
+    cliquer(trace(3));
+    appliquer();
+    avancer(1);
+    expect(document.querySelector('[data-source="2"] .debit')).not.toBeNull();
+    expect(document.querySelector('[data-source="2"] .debit.aplein')).toBeNull();
+  });
+});
+
+describe("le regard, posé sur le plan", () => {
+  it("se pose au pied de sa conduite, à gauche près du bord droit, au-dessus près du bas", () => {
+    monter();
+    cliquer(trace(2));
+    const regard = document.querySelector<HTMLElement>(".regard")!;
+    // Au milieu de la route 2, en centièmes de la largeur du plan : le CSS en fait des % et des cqw.
+    expect(Number(regard.style.getPropertyValue("--x"))).toBeCloseTo((165 / 1080) * 100);
+    expect(Number(regard.style.getPropertyValue("--y"))).toBeCloseTo((440.5 / 1080) * 100);
+    // La route du bassin bas descend à gauche du plan, vers la ville : il monte au-dessus, à sa droite.
+    expect(regard.classList.contains("au-dessus")).toBe(true);
+    expect(regard.classList.contains("a-gauche")).toBe(false);
+  });
+
+  it("se referme par sa croix, par Échap, ou d'un second clic", () => {
+    monter();
+    cliquer(trace(2));
+    cliquer(document.querySelector(".regard .fermer"));
+    expect(document.querySelector(".regard")).toBeNull();
+    cliquer(trace(2));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    flushSync();
+    expect(document.querySelector(".regard")).toBeNull();
+    cliquer(trace(2));
+    cliquer(trace(2));
+    expect(document.querySelector(".regard")).toBeNull();
+  });
+});
+
+describe("le clavier et les lecteurs d'écran (fiche, § 6)", () => {
+  const touche = (e: Element, key: string, shiftKey = false) => {
+    e.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
+    flushSync();
+  };
+
+  it("passe de nœud en nœud, puis aux conduites", () => {
+    monter();
+    const arrets = [...document.querySelectorAll('.plan [tabindex="0"]')].map(
+      (e) =>
+        e.getAttribute("data-source") ??
+        e.getAttribute("data-bassin") ??
+        `tracé ${e.getAttribute("data-trace")}`,
+    );
+    expect(arrets).toEqual(["1", "2", "bas", "tracé 1", "tracé 2", "tracé 3"]);
+  });
+
+  it("relie par R, élargit par E", () => {
+    const { actions } = monter((e) => (e.caisse = 30));
+    touche(trace(3)!, "r");
+    touche(trace(2)!, "e");
+    // E ne relie pas, R n'élargit pas.
+    touche(trace(3)!, "e");
+    touche(trace(2)!, "r");
+    expect(actions).toEqual([
+      { type: "relier", trace: 3 },
+      { type: "elargir", trace: 2 },
+    ]);
+  });
+
+  it("n'élargit pas par E sans la provision", () => {
+    const { actions } = monter();
+    touche(trace(2)!, "e");
+    expect(actions).toEqual([]);
+  });
+
+  it("ferme la vanne d'un quart par V, et l'ouvre par Maj+V, sans dépasser", () => {
+    const { actions, appliquer } = monter();
+    touche(trace(2)!, "v");
+    appliquer();
+    touche(trace(2)!, "V", true);
+    appliquer();
+    // Ouverte en grand, elle ne s'ouvre pas davantage.
+    touche(trace(2)!, "V", true);
+    expect(actions).toEqual([]);
+    expect(tous('[data-test="carnet"] li')).toEqual([
+      "Vanne 2 : ouverte.",
+      "Vanne 2 : ouverte aux trois quarts.",
+    ]);
+  });
+
+  it("dit un nœud en mots : son nom, son débit pour une source, et ses sorties pleines", () => {
+    monter();
+    const dit = (selecteur: string) =>
+      document.querySelector(selecteur)!.getAttribute("aria-label");
+    expect(dit('[data-source="1"]')).toBe("Source 1, 10 pouces, une sortie pleine");
+    expect(dit('[data-bassin="bas"]')).toBe("Bassin bas, une sortie pleine");
+  });
+
+  it("dit une conduite avec sa vanne, quand son rôle est levé", () => {
+    monter(() => {}, "jeu", [OPAQUES.vanne]);
+    expect(trace(2)!.getAttribute("aria-label")).toBe(
+      "Conduite 2, de Bassin bas à Ville : 10 pouces sur 10 pouces.",
+    );
+    unmount(composant!);
+    composant = null;
+    document.body.innerHTML = "";
+    monter();
+    expect(trace(2)!.getAttribute("aria-label")).toBe(
+      "Conduite 2, de Bassin bas à Ville : 10 pouces sur 10 pouces, vanne ouverte.",
+    );
   });
 });
