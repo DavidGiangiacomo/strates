@@ -11,6 +11,7 @@ import { EFFETS_NEUTRES } from "../../../noyau/logique/effets";
 import type {
   ContexteTick,
   EffetsActifs,
+  ElementOpaque,
   Formule,
   GrapheDependances,
   LogiqueStrate,
@@ -19,6 +20,8 @@ import { textes } from "../textes.fr";
 import { etatInitial, type Conduite, type EtatReseau, type LigneCarnet } from "./etat";
 import { formaterMuids, formaterPouces, remplir } from "./notation";
 import {
+  ACTES,
+  CAHIER_A_LIGNES,
   capacite,
   CONTENANCE,
   DOUBLEMENT,
@@ -27,11 +30,14 @@ import {
   GRANDE_CONDUITE,
   IDS_SOURCES,
   MONTEE,
+  OPAQUES,
   ORDRE,
   OUVERTURES,
   partager,
   PLAFOND_ABSENCE,
   prix,
+  REGARD_QUI_GROSSIT,
+  ROUTE_AVANT,
   sourceDe,
   SOURCE_DU_BASSIN,
   SOURCES,
@@ -47,11 +53,15 @@ import {
 export type { Conduite, EtatReseau, LigneCarnet } from "./etat";
 export type { IdBassin, IdNoeud, IdSource, Ouverture, Trace } from "./regles";
 
-/** Les trois gestes : relier un tracé, élargir une conduite d'un calibre, régler une vanne. */
+/**
+ * Les trois gestes : relier un tracé, élargir une conduite d'un calibre, régler une vanne. Ouvrir un
+ * regard n'en est pas un : la vue le dit, la première fois, pour lever les unités (§ 7).
+ */
 export type ActionReseau =
   | { type: "relier"; trace: number }
   | { type: "elargir"; trace: number }
-  | { type: "vanne"; trace: number; ouverture: Ouverture };
+  | { type: "vanne"; trace: number; ouverture: Ouverture }
+  | { type: "regarder" };
 
 /** Les lignes du carnet que la vue garde. */
 export const CARNET_MAX = 12;
@@ -213,15 +223,17 @@ function lireEffets(etat: EtatReseau, effets: EffetsActifs): void {
 
 /**
  * Un objet s'éveille la première fois qu'il agit, et le carnet le note sous son nom d'en bas (§ 8) :
- * un affichage dès l'arrivée, un multiplicateur à la première source reliée. Les raccourcis
- * s'éveilleront avec l'opacité (#98), qui les fera agir, et les objets étranges au seuil (#118).
+ * un affichage ou un raccourci dès l'arrivée, un multiplicateur à la première source reliée. Les
+ * objets étranges s'éveilleront au seuil (#118).
  */
 function eveiller(etat: EtatReseau, ctx: ContexteTick): void {
   for (const id of etat.objets) {
     if (etat.eveilles.includes(id)) continue;
     const famille = artefact(id)?.famille;
     const agit =
-      famille === "affichage" || (famille === "multiplicateur" && multiplicateursEveilles(etat));
+      famille === "affichage" ||
+      famille === "raccourci" ||
+      (famille === "multiplicateur" && multiplicateursEveilles(etat));
     if (!agit) continue;
     etat.eveilles.push(id);
     ecrire(etat, "carnet.eveil", {}, id);
@@ -247,8 +259,10 @@ function signaler(etat: EtatReseau, n: IdNoeud, ctx: ContexteTick): void {
 }
 
 /**
- * La montée d'un nœud, d'un instant au suivant : elle commence, déborde, ou cesse. Un nœud qui cesse
- * de monter avant le signal compte un goulot défait à temps (l'acte du § 7 viendra avec #98).
+ * La montée d'un nœud, d'un instant au suivant : elle commence, déborde, ou cesse. Seul un geste du
+ * joueur fait cesser une montée : sans lui, les sources ne font que croître, et ce qui monte monte
+ * encore. Le nœud redescend : un goulot est réparé, et les noms du plan se lèvent (§ 7). Avant le
+ * signal, c'est l'acte du goulot trouvé à temps ; après, le goulot que le carnet a nommé se lève.
  */
 function suivreMontee(
   etat: EtatReseau,
@@ -267,7 +281,13 @@ function suivreMontee(
     return;
   }
   if (etat.montees[n] === undefined) return;
-  if (!etat.signales.includes(n)) etat.avantSignal += 1;
+  ctx.emettre({ type: "levee", element: OPAQUES.noms });
+  if (etat.signales.includes(n)) {
+    ctx.emettre({ type: "levee", element: OPAQUES.goulot });
+  } else {
+    etat.avantSignal += 1;
+    ctx.emettre({ type: "acte", acte: ACTES.goulotAvantLeSignal });
+  }
   delete etat.montees[n];
   etat.signales = etat.signales.filter((x) => x !== n);
   etat.redescendent.push(n);
@@ -378,6 +398,7 @@ function couler(
     if (etat.seuilA === null && etat.tenue >= TENUE - EPSILON) {
       etat.seuilA = etat.temps;
       ctx.emettre({ type: "trace", cle: "seuil.atteint" });
+      if (auPlusJuste(etat)) ctx.emettre({ type: "acte", acte: ACTES.auPlusJuste });
     }
   } else if (!goulot && !IDS_SOURCES.every((k) => aPlein(etat, k))) {
     etat.tenue = 0;
@@ -402,6 +423,11 @@ function relier(etat: EtatReseau, numero: number, ctx: ContexteTick): void {
     etat.reliees[k] = etat.temps;
     ecrire(etat, "carnet.reliee", { source: k });
     ctx.emettre({ type: "trace", cle: "source.reliee", valeurs: { source: k } });
+    // La route de son bassin jusqu'à la ville, déjà posée : l'acte de qui a compris le calibre (§ 7).
+    const route = ROUTE_AVANT[k];
+    if (route !== undefined && conduite(etat, route)) {
+      ctx.emettre({ type: "acte", acte: ACTES.routeAvantLaSource });
+    }
   } else {
     ecrire(etat, numero === GRANDE_CONDUITE ? "carnet.grandeConduite" : "carnet.posee", {
       conduite: numero,
@@ -431,11 +457,42 @@ function elargir(etat: EtatReseau, numero: number): void {
 }
 
 /** Régler une vanne, au quart. Cela ne coûte rien. */
-function regler(etat: EtatReseau, numero: number, ouverture: Ouverture): void {
+function regler(etat: EtatReseau, numero: number, ouverture: Ouverture, ctx: ContexteTick): void {
   const c = conduite(etat, numero);
   if (!c || !OUVERTURES.includes(ouverture) || c.vanne === ouverture) return;
   c.vanne = ouverture;
+  // La première vanne réglée lève son rôle, avant que le carnet n'en écrive la ligne (§ 7).
+  ctx.emettre({ type: "levee", element: OPAQUES.vanne });
   ecrire(etat, "carnet.vanne", { conduite: numero, quarts: ouverture * 4 });
+}
+
+/**
+ * L'opacité (§ 7) : les noms du plan, les unités, le rôle de la vanne et le goulot. La vue les
+ * demande (`lisible`) et change leurs mots en glyphes (`masquer`, `logique/opacite.ts`) ; les nœuds
+ * du graphe, eux, passent par la couche du noyau. Le regard qui grossit lève tout dès l'arrivée, le
+ * cahier à lignes les noms et les unités. Le délai L(κ) les lève tous.
+ */
+const OPACITE: readonly ElementOpaque[] = [
+  {
+    id: OPAQUES.noms,
+    cles: [...NOEUDS.map((n) => `noeud.${n}`), "noeud.quatrieme"],
+    objets: [REGARD_QUI_GROSSIT, CAHIER_A_LIGNES],
+  },
+  { id: OPAQUES.unites, objets: [REGARD_QUI_GROSSIT, CAHIER_A_LIGNES] },
+  { id: OPAQUES.vanne, objets: [REGARD_QUI_GROSSIT] },
+  { id: OPAQUES.goulot, objets: [REGARD_QUI_GROSSIT] },
+];
+
+/**
+ * Au plus juste (§ 7) : aucune conduite ouverte ne porterait son eau avec un calibre de moins. Une
+ * conduite à son calibre de pose ne peut pas en avoir moins ; une conduite fermée ne compte pas.
+ */
+export function auPlusJuste(etat: Readonly<EtatReseau>): boolean {
+  return etat.conduites.every((c) => {
+    if (c.vanne === 0 || c.calibre <= trace(c.trace)!.pose) return true;
+    const moins = capacite(c.calibre - 1) * c.vanne;
+    return (etat.debits[c.trace] ?? 0) > moins * (1 + 1e-9);
+  });
 }
 
 /**
@@ -485,19 +542,28 @@ export function cleDeLigne(l: LigneCarnet): string {
   return l.cle === "carnet.vanne" ? `carnet.vanne.${l.valeurs.quarts}` : l.cle;
 }
 
-/** Une ligne du carnet, écrite avec ce modèle : ses nœuds par leur nom, ses débits en pouces. */
-export function ecrireLigne(etat: Readonly<EtatReseau>, l: LigneCarnet, modele: string): string {
+/**
+ * Une ligne du carnet, écrite avec ce modèle : ses nœuds par leur nom, ses débits en pouces. `masque`
+ * change en glyphes les mots encore opaques (§ 7) : ceux du modèle, des noms et des unités, jamais
+ * ceux du nom d'un objet, que l'inventaire écrit en clair.
+ */
+export function ecrireLigne(
+  etat: Readonly<EtatReseau>,
+  l: LigneCarnet,
+  modele: string,
+  masque: (texte: string) => string = (texte) => texte,
+): string {
   const v = l.valeurs;
   const valeurs: Record<string, string> = {};
-  if (v.noeud !== undefined) valeurs.noeud = nomDe(etat, NOEUDS[v.noeud]!);
+  if (v.noeud !== undefined) valeurs.noeud = masque(nomDe(etat, NOEUDS[v.noeud]!));
   if (v.source !== undefined) valeurs.source = String(v.source);
   if (v.conduite !== undefined) valeurs.conduite = String(v.conduite);
-  if (v.debit !== undefined) valeurs.debit = formaterPouces(v.debit);
+  if (v.debit !== undefined) valeurs.debit = masque(formaterPouces(v.debit));
   if (v.minutes !== undefined) valeurs.minutes = String(v.minutes);
   // L'objet, sous son nom d'en bas, en tête de ligne : « La roue qui retient : en service. »
   const enBas = l.objet === undefined ? undefined : artefact(l.objet)?.nomDEnBas;
   if (enBas) valeurs.objet = enBas.charAt(0).toUpperCase() + enBas.slice(1);
-  return remplir(modele, valeurs);
+  return remplir(masque(modele), valeurs);
 }
 
 /**
@@ -568,7 +634,8 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
     // Un geste impossible est ignoré sans erreur : un tracé inconnu, déjà posé, ou trop cher.
     if (action.type === "relier") relier(etat, action.trace, ctx);
     else if (action.type === "elargir") elargir(etat, action.trace);
-    else if (action.type === "vanne") regler(etat, action.trace, action.ouverture);
+    else if (action.type === "vanne") regler(etat, action.trace, action.ouverture, ctx);
+    else if (action.type === "regarder") ctx.emettre({ type: "levee", element: OPAQUES.unites });
     eveiller(etat, ctx);
   },
 
@@ -594,6 +661,7 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
   seuil: (etat) => ({ atteint: etat.seuilA !== null }),
   valeurConvertible: (etat) => etat.recu,
   nommes: () => NOMMES,
+  opacite: OPACITE,
 
   graphe,
   formules,

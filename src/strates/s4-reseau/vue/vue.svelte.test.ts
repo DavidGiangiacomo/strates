@@ -7,6 +7,7 @@ import { strate } from "..";
 import type { CommandesNoyau, ContexteTick, SonStrate } from "../../../noyau/logique/types";
 import { logique, type ActionReseau, type EtatReseau } from "../logique";
 import { etatInitial } from "../logique/etat";
+import { OPAQUES } from "../logique/regles";
 import Vue from "./Vue.svelte";
 
 const commandes: CommandesNoyau = { demanderFouille() {}, ouvrirAide() {}, terminer() {} };
@@ -23,10 +24,16 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function monter(modifs: (etat: EtatReseau) => void = () => {}, mode: "jeu" | "remontee" = "jeu") {
+function monter(
+  modifs: (etat: EtatReseau) => void = () => {},
+  mode: "jeu" | "remontee" = "jeu",
+  opaques: string[] = [],
+) {
   const etat = $state(etatInitial());
   modifs(etat);
   const actions: ActionReseau[] = [];
+  // Les éléments encore opaques (fiche, § 7) ; aucun, par défaut.
+  const caches = $state([...opaques]);
   composant = mount(Vue, {
     target: document.body,
     props: {
@@ -34,12 +41,17 @@ function monter(modifs: (etat: EtatReseau) => void = () => {}, mode: "jeu" | "re
       agir: (action: ActionReseau) => actions.push(action),
       noyau: commandes,
       o: (cle: string) => strate.textes[cle] ?? `?${cle}`,
-      lisible: () => true,
+      lisible: (element: string) => !caches.includes(element),
       mode,
       son: silence,
     },
   });
   flushSync();
+  /** Lève un élément opaque, comme le noyau. */
+  const lever = (element: string) => {
+    caches.splice(caches.indexOf(element), 1);
+    flushSync();
+  };
   /** Fait passer `secondes`, seconde par seconde, puis redessine. */
   const avancer = (secondes: number) => {
     for (let s = 0; s < secondes; s++) logique.tick(etat, 1, CTX);
@@ -49,7 +61,7 @@ function monter(modifs: (etat: EtatReseau) => void = () => {}, mode: "jeu" | "re
     for (const action of actions.splice(0)) logique.agir(etat, action, CTX);
     flushSync();
   };
-  return { etat, actions, avancer, appliquer };
+  return { etat, actions, avancer, appliquer, lever };
 }
 
 const lire = (texte: string | null | undefined) => (texte ?? "").replace(/\s+/g, " ").trim();
@@ -277,5 +289,81 @@ describe("les objets d'en haut (fiche, § 8)", () => {
       e.ecrites = 1;
     });
     expect(tous('[data-test="carnet"] li')).toEqual(["La roue qui retient : en service."]);
+  });
+});
+
+describe("l'opacité (fiche, § 7)", () => {
+  const TOUT = Object.values(OPAQUES);
+  const dit = (selecteur: string) => document.querySelector(selecteur)?.getAttribute("aria-label");
+
+  it("écrit en glyphes les noms du plan et les unités, et garde les nombres", () => {
+    const { avancer } = monter(() => {}, "jeu", TOUT);
+    avancer(60);
+    expect(texte(".haut")).toContain("Provision 10 ◁");
+    expect(texte('[data-test="recoit"]')).toBe("La ◆ reçoit 10 △.");
+    expect(tous("[data-source] .nom")).toEqual(["◇ 1", "◇ 2"]);
+    expect(tous("[data-bassin] .nom")).toEqual(["□ bas"]);
+    expect(dit('[data-trace="3"]')).toBe("Tracé 3, de ◇ 2 à □ bas : relier, 2 ◁.");
+    expect(dit('[data-source="2"]')).toBe("◇ 2, sans débit écrit");
+  });
+
+  it("écrit le carnet de même, sauf les noms d'en bas des objets, que l'inventaire écrit en clair", () => {
+    monter(
+      (e) => {
+        e.carnet = [
+          { cle: "carnet.reliee", valeurs: { source: 2 } },
+          { cle: "carnet.elargie", valeurs: { conduite: 3, debit: 100 } },
+          { cle: "carnet.goulot", valeurs: { conduite: 2 } },
+          { cle: "carnet.eveil", valeurs: {}, objet: "s3-compte-tours" },
+        ];
+        e.ecrites = 4;
+      },
+      "jeu",
+      TOUT,
+    );
+    expect(tous('[data-test="carnet"] li')).toEqual([
+      "La vanne qui compte : en service.",
+      "▷ 2 : ▲.",
+      "▷ 3 : élargie. 100 △.",
+      "◇ 2 : reliée.",
+    ]);
+  });
+
+  it("lève les unités au premier regard ouvert, et dessine la vanne sans légende", () => {
+    const { actions, avancer, lever } = monter(() => {}, "jeu", TOUT);
+    avancer(1);
+    cliquer(trace(2));
+    expect(actions).toEqual([{ type: "regarder" }]);
+    expect(texte('[data-test="regard"]')).toBe("▷ 2 : 10 △ sur 10 △.");
+    expect(document.querySelector(".vanne legend")).toBeNull();
+    expect(tous(".vanne label")).toEqual(["○", "◔", "◑", "◕", "●"]);
+    expect(texte(".regard")).not.toMatch(/vanne|ouverte|fermée/i);
+    // Les unités levées, le regard ne le redit plus au noyau.
+    lever(OPAQUES.unites);
+    cliquer(trace(2));
+    cliquer(trace(2));
+    expect(actions).toEqual([{ type: "regarder" }]);
+    expect(texte('[data-test="regard"]')).toBe("▷ 2 : 10 pouces sur 10 pouces.");
+    // La première vanne réglée lève son rôle : la légende et les mots reviennent.
+    lever(OPAQUES.vanne);
+    expect(texte(".vanne legend")).toBe("Vanne");
+    expect(tous(".vanne label")).toEqual([
+      "fermée",
+      "ouverte d'un quart",
+      "ouverte de moitié",
+      "ouverte aux trois quarts",
+      "ouverte",
+    ]);
+    expect(texte(".regard")).toContain("Vanne ouverte.");
+  });
+
+  it("écrit la notice avec les mêmes glyphes que le plan", () => {
+    monter(() => {}, "jeu", TOUT);
+    cliquer(document.querySelector("[data-test=lien-aide]"));
+    const notice = texte("[data-test=aide]");
+    expect(notice).toContain("L'eau va des ◇ à la ◆, de □ en □, par les ▷.");
+    expect(notice).toContain("Un △ vaut cent quarante-quatre ▽, et verse un ◁ par minute.");
+    expect(notice).toContain("Le □");
+    expect(notice).not.toMatch(/sources?|bassins?|conduites?|pouces?|muids?|vannes?/i);
   });
 });

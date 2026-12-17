@@ -150,3 +150,39 @@ export function partager(capacites: readonly number[], debit: number): number[] 
   }
   return parts;
 }
+
+// ——— La Compréhension (§ 7)
+
+/**
+ * Les éléments opaques à l'arrivée : les noms du plan, les unités, le rôle de la vanne et le goulot.
+ * Les nombres, l'eau, les conduites, leurs calibres, les jauges et les prix ne se cachent jamais.
+ */
+export const OPAQUES = {
+  noms: "noms",
+  unites: "unites",
+  vanne: "vanne",
+  goulot: "goulot",
+} as const;
+
+/** Les actes de compréhension propres (§ 7), que le barème du noyau connaît. */
+export const ACTES = {
+  goulotAvantLeSignal: "goulot-avant-le-signal",
+  routeAvantLaSource: "route-avant-la-source",
+  auPlusJuste: "au-plus-juste",
+} as const;
+
+/** Les raccourcis (§ 8) : le regard qui grossit lève tout ; le cahier à lignes, les noms et les unités. */
+export const REGARD_QUI_GROSSIT = "s3-loupe";
+export const CAHIER_A_LIGNES = "s2-registre";
+
+/**
+ * La route d'un bassin jusqu'à la ville (6, 9 ou 13), par la première source qui s'y jette (la 3, la
+ * 4 ou la 6) : la relier avant cette source est un acte (§ 7). Le bassin bas n'a pas de route
+ * lointaine : sa conduite vers la ville est là dès l'arrivée.
+ */
+export const ROUTE_AVANT: Partial<Record<IdSource, number>> = Object.fromEntries(
+  BASSINS.flatMap((b) => {
+    const route = TRACES.find((t) => t.de === b && t.vers === "ville" && t.facteur > 1);
+    return route ? [[SOURCE_DU_BASSIN[b], route.numero]] : [];
+  }),
+);
