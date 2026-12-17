@@ -8,11 +8,13 @@ import * as joueursAtelier from "./joueurs/atelier";
 import * as joueursCaves from "./joueurs/caves";
 import * as joueursDette from "./joueurs/dette";
 import * as joueursLit from "./joueurs/lit";
+import * as joueursReseau from "./joueurs/reseau";
 import * as joueursSurface from "./joueurs/surface";
 import { mesurerAtelier } from "./mesures/atelier";
 import { mesurerCaves } from "./mesures/caves";
 import { mesurerDette } from "./mesures/dette";
 import { mesurerLit } from "./mesures/lit";
+import { mesurerReseau } from "./mesures/reseau";
 import { mesurerSurface } from "./mesures/surface";
 
 /** I5 : une strate se termine en moins de 3 h 15 sans aucun artefact. */
@@ -37,6 +39,22 @@ export const OBJETS_JEU_CORRECT_ATELIER = [
   "s2-calendrier",
   "s2-registre",
   "s2-meule",
+];
+
+/**
+ * Les objets d'un jeu correct qui agissent dans le réseau : la présélection de 9 points dans les caves,
+ * puis celle de 16 dans l'atelier (docs/artefacts.md, § 8). Ceux de la surface n'y sont plus que des
+ * ornements.
+ */
+export const OBJETS_JEU_CORRECT_RESEAU = [
+  "s2-faucille",
+  "s2-calendrier",
+  "s2-registre",
+  "s2-meule",
+  "s3-loupe",
+  "s3-compte-tours",
+  "s3-etau",
+  "s3-volant",
 ];
 
 /**
@@ -96,7 +114,10 @@ interface StrateSimulee {
   /** Ce qu'emporte un jeu correct jusqu'à elle. */
   jeuCorrect?: readonly string[];
   joueurs: Record<string, Joueur>;
-  /** Le joueur qui joue quand on n'en nomme aucun : « correct », sauf dans l'atelier, la dette et le lit. */
+  /**
+   * Le joueur qui joue quand on n'en nomme aucun : « correct », sauf dans l'atelier, le réseau, la dette
+   * et le lit.
+   */
   parDefaut?: string;
   jouer(joueur: string, options: { objets: string[]; limite: number }): Promise<Partie>;
 }
@@ -128,6 +149,8 @@ const JOUEURS_ATELIER = {
   desordonne: joueursAtelier.DESORDONNE,
   reflexe: joueursAtelier.REFLEXE,
 };
+
+const JOUEURS_RESEAU = joueursReseau.JOUEURS;
 
 const JOUEURS_DETTE = joueursDette.JOUEURS;
 
@@ -218,6 +241,34 @@ export const STRATES: Record<string, StrateSimulee> = {
       return { seuil: m.seuil, valeur: m.cumul, points: m.points.auSeuil, details };
     },
   },
+  reseau: {
+    numero: 4,
+    nom: "Le réseau",
+    unite: "muids",
+    recoitDesObjets: true,
+    jeuCorrect: OBJETS_JEU_CORRECT_RESEAU,
+    joueurs: JOUEURS_RESEAU,
+    parDefaut: "naturel",
+    async jouer(joueur, { objets, limite }) {
+      const m = await mesurerReseau(JOUEURS_RESEAU[joueur]!, { limite, artefacts: objets });
+      const { sources, routes, calibres } = m.achats;
+      const details: [string, string][] = [
+        ["Sources reliées", `${Object.keys(m.reliees).length} sur 6`],
+        [
+          "Achats",
+          `${sources + routes + calibres} : ${sources} sources, ${routes} routes et raccourcis, ${calibres} calibres`,
+        ],
+        ["Réglages de vanne", String(m.vannes)],
+        ["Goulots défaits avant le signal", String(m.avantSignal)],
+        ["Bassins et sources débordés", String(m.debordes)],
+        ["Temps avec un goulot", pourcent(m.partGoulot)],
+        // Ce que les actes de la strate rapporteraient à la descente (docs/comprehension.md, § 2).
+        ["Compréhension gagnée", m.seuil === null ? "—" : `${m.kappa} sur 17`],
+      ];
+      if (objets.length > 0) details.push(["Plafond × 4 atteint", m.plafonne ? "oui" : "non"]);
+      return { seuil: m.seuil, valeur: m.recu, points: m.points, details };
+    },
+  },
   // Le seuil de la dette est son issue : soldée, ou en défaut. L'un comme l'autre rend la descente
   // possible.
   dette: {
@@ -273,6 +324,7 @@ const ALIAS: Record<string, string> = {
   "1": "surface",
   "2": "caves",
   "3": "atelier",
+  "4": "reseau",
   "6": "dette",
   "7": "lit",
 };
@@ -291,9 +343,10 @@ export interface Demande {
 
 export const USAGE = `Usage : npm run simuler -- <strate> [joueur… | tous] [options]
 
-  strate        surface (ou 1), caves (ou 2), atelier (ou 3), dette (ou 6), lit (ou 7)
-  joueur        correct par défaut (naturel dans l'atelier et la dette, attentif
-                dans le lit) ;
+  strate        surface (ou 1), caves (ou 2), atelier (ou 3), reseau (ou 4),
+                dette (ou 6), lit (ou 7)
+  joueur        correct par défaut (naturel dans l'atelier, le réseau et la
+                dette, attentif dans le lit) ;
                 « tous » les joue tous
   --objets=…    les objets emportés d'en haut : jeu-correct, ou une liste
                 d'identifiants séparés par des virgules (s1-equipe,s1-turbine)
@@ -305,6 +358,7 @@ export const USAGE = `Usage : npm run simuler -- <strate> [joueur… | tous] [op
 Joueurs de la surface : ${Object.keys(JOUEURS_SURFACE).join(", ")}
 Joueurs des caves : ${Object.keys(JOUEURS_CAVES).join(", ")}
 Joueurs de l'atelier : ${Object.keys(JOUEURS_ATELIER).join(", ")}
+Joueurs du réseau : ${Object.keys(JOUEURS_RESEAU).join(", ")}
 Joueurs de la dette : ${Object.keys(JOUEURS_DETTE).join(", ")}
 Joueurs du lit : ${Object.keys(JOUEURS_LIT).join(", ")}`;
 

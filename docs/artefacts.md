@@ -245,7 +245,7 @@ Cinq objets, 21 points. Les noms d'en bas sont ceux du réseau : des pièces du 
 
 - **16 points, jeu correct** : 3 + 4 + 4 + 5. La conduite qui chante reste en haut ; avec 20 points, elle peut remplacer le regard qui grossit.
 - **Dans le réseau**, un affichage ne montre jamais un goulot : le barème en fait un acte de compréhension, le goulot trouvé avant que le réseau ne le signale ([`comprehension.md`](comprehension.md), § 2).
-- **Les leviers du réseau** sont fixés par sa fiche ([`strate-4.md`](strates/strate-4.md), § 8). `debit` multiplie le débit des sources : plus d'eau ne sert que si le réseau la porte, et le levier ne raccourcit presque rien. `pose` divise le prix des conduites, à poser comme à élargir. Pour un jeu correct, × 2,16 et ÷ 1,5 : le joueur naturel finit en 2 h 13 au lieu de 2 h 29.
+- **Les leviers du réseau** sont fixés par sa fiche ([`strate-4.md`](strates/strate-4.md), § 8). `debit` multiplie le débit des sources : plus d'eau ne sert que si le réseau la porte, et le levier ne raccourcit presque rien. `pose` divise le prix des conduites, à poser comme à élargir. Pour un jeu correct, × 2,16 et ÷ 1,5 : le joueur naturel finit en 2 h 10 au lieu de 2 h 29 ([`strate-4-mesures.md`](strates/strate-4-mesures.md)).
 
 ### Strate 4 — Le réseau
 

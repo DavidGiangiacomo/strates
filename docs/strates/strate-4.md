@@ -1,6 +1,6 @@
 # Strate 4 — Le réseau
 
-*Fiche de design, issue [#62](https://github.com/DavidGiangiacomo/strates/issues/62). Écrite après la bible narrative ([#43](https://github.com/DavidGiangiacomo/strates/issues/43)), le design de la Compréhension ([#44](https://github.com/DavidGiangiacomo/strates/issues/44)) et le catalogue des objets ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), qui avait déjà nommé ceux du réseau. Les chiffres viennent des joueurs automatiques de la boucle codée ([#69](https://github.com/DavidGiangiacomo/strates/issues/69)), neuf profils de joueur (§ 4), qui ont repris une première simulation grossière ; l'équilibrage les reprendra ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)).*
+*Fiche de design, issue [#62](https://github.com/DavidGiangiacomo/strates/issues/62). Écrite après la bible narrative ([#43](https://github.com/DavidGiangiacomo/strates/issues/43)), le design de la Compréhension ([#44](https://github.com/DavidGiangiacomo/strates/issues/44)) et le catalogue des objets ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), qui avait déjà nommé ceux du réseau. Les chiffres viennent des joueurs automatiques de la boucle codée ([#69](https://github.com/DavidGiangiacomo/strates/issues/69)), neuf profils de joueur (§ 4), qui ont repris une première simulation grossière. L'équilibrage les a repris avec le simulateur headless ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)) : leurs mesures sont dans [`strate-4-mesures.md`](strate-4-mesures.md).*
 
 *Choix tranchés le 27 novembre 2026 :*
 - *capter, puis réparer. Sur un plan fixe, six sources se relient une à une, chacune des centaines de fois plus forte que la précédente. Chacune crée des goulots en aval, qu'on répare en élargissant une conduite ou en reliant une autre route ;*
@@ -256,6 +256,16 @@ Neuf joueurs automatiques (`sim/joueurs/reseau.ts`), sans aucun artefact, puis a
 - **Les points ne dépendent pas du jeu** : 21 pour tous ceux qui finissent (§ 9).
 - **Le joueur qui apprend** finit à la même heure que le naturel : ses dix premières minutes ne lui coûtent rien, sinon une conduite élargie pour rien (§ 7).
 - **Le joueur sans vannes** reste bloqué dès la source 3. Le raccourci 5 verse 100.000 pouces dans le bassin bas, dont la route, au plus large, n'en emporte pas davantage : le bassin bas reçoit 4 % de trop, et rien d'autre ne le soulage.
+
+### L'équilibrage ([#99](https://github.com/DavidGiangiacomo/strates/issues/99))
+
+*Tranché le 17 décembre 2026 : le prix du calibre 1 reste à 2,4 muids.*
+
+Les neuf joueurs sont branchés sur le simulateur (`npm run simuler -- reseau tous --comparer`). Le rapport [`strate-4-mesures.md`](strate-4-mesures.md), tenu à jour par la CI, donne leurs parties : sans objet, avec ceux d'un jeu correct, levier par levier, et avec des absences.
+- **Les cibles tiennent, sans rien changer aux règles.** Le naturel finit en 2 h 29, et la ville a reçu 2,04 × 10¹⁵ muids : 21 points. Avec les objets d'un jeu correct, × 3,23 (I2), il finit en 2 h 10. Sans aucun objet, tous ceux qui réparent en aval finissent sous les 3 h 15 d'I5 : le plus lent des réguliers, le distrait, à 2 h 36, et le prudent à 3 h 09.
+- **La simulation de la fiche est retrouvée à la minute** : les tableaux du § 4 et du § 8, les achats, les vannes, les goulots défaits avant le signal, et le 22ᵉ point après le seuil.
+- **La marge du prudent** n'est que de six minutes, et un prudent qui ne passe qu'une fois par minute finirait en 3 h 24. Le seul levier serait le prix des conduites : à 2,2 muids le calibre 1, le prudent finirait en 2 h 58, mais le naturel en 2 h 25, et les objets ne feraient plus gagner que 14 minutes. Comme dans la dette, I5 se juge sur les joueurs qui réparent : le prix est gardé.
+- **Les absences** : parti une heure, une nuit, douze heures ou deux jours, le joueur retrouve ses sources montées et ses bassins débordés, répare, et finit avec ses 21 points. Parti au milieu des cinq minutes, il les retrouve où il les a laissées (§ 10) : le seuil vient une heure plus tard, au même temps de présence, et l'eau qui a coulé lui apporte le 22ᵉ point.
 
 ## 5. Le choc d'arrivée
 

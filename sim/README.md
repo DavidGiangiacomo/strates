@@ -16,7 +16,8 @@ Fait tourner la logique d'une strate sans rendu, sous Node ([#23](https://github
   - le réflexe relie dès qu'il peut, et élargit ce qui entre dans un bassin qui monte ; celui qui apprend joue ainsi dix minutes, puis comme le naturel ;
   - le joueur « moins cher » fait l'achat le moins cher, quel qu'il soit.
 
-  Ils servent aux tests de partie du réseau et au test des graphes ; l'équilibrage les reprendra ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)).
+  Ils servent aux tests de partie du réseau, au test des graphes et à l'équilibrage.
+- `mesures/reseau.ts` : les mesures d'une partie du réseau, jouée à l'horloge, avec ou sans artefacts, en continu ou avec des absences ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)). Elles comptent le seuil, les sources reliées, les achats, les réglages de vanne, les goulots défaits avant le signal et ceux qui ont débordé, l'eau reçue et perdue, les points et le temps du point suivant, et les actes de compréhension avec le κ qu'ils rapportent. Elles alimentent `tests/equilibrage-reseau.test.ts` et le rapport [`docs/strates/strate-4-mesures.md`](../docs/strates/strate-4-mesures.md).
 - `joueurs/dette.ts` : les onze joueurs automatiques de la dette ([#73](https://github.com/DavidGiangiacomo/strates/issues/73), [#105](https://github.com/DavidGiangiacomo/strates/issues/105)), ceux de la fiche :
   - le naturel promet ce que la caisse paiera, au terme le plus court qui tient ; le parfait, le distrait et l'hésitant jouent comme lui ;
   - l'optimiste et le téméraire comptent sur un rapport qui croît ;
@@ -35,13 +36,14 @@ npm run simuler -- caves correct --comparer     # sans objet, puis avec ceux d'u
 npm run simuler -- 2 reflexe --objets=s1-turbine,s1-equipe --limite=6
 npm run simuler -- caves tous --json            # les résultats en JSON
 npm run simuler -- atelier --comparer           # le joueur naturel, sans objet puis avec, et I5
+npm run simuler -- reseau tous --comparer --limite=5  # les neuf joueurs du réseau, sans objet puis avec
 npm run simuler -- dette tous --comparer --limite=6  # les onze joueurs de la dette, sans objet puis avec
 npm run simuler -- lit tous --comparer          # les quatre joueurs du lit, sans objet puis avec
 ```
 
-- **La strate** se nomme par son nom ou par sa profondeur : `surface` ou `1`, `caves` ou `2`, `atelier` ou `3`, `dette` ou `6`, `lit` ou `7`.
-- **Le joueur** est le correct quand on n'en nomme aucun ; dans l'atelier et la dette, c'est le naturel, et dans le lit, l'attentif. Le seuil de la dette est son issue, soldée ou en défaut. Le lit n'a pas de seuil à franchir : le simulateur donne le moment de sa descente, une crue après le bassin plein.
-- **`--objets`** emporte des objets d'en haut : `jeu-correct`, ou une liste d'identifiants. Le jeu correct, c'est la présélection de 12 points à la surface : l'équipe, le double écran, le serveur, la filiale, la turbine. L'atelier y ajoute celle de 9 points dans les caves : la faucille, le calendrier, le registre, la meule. Dans la dette et dans le lit, ce sont les objets qui y agissent : pour la dette, la présélection de 21 points dans le réseau et celle de 14 dans le chœur ; pour le lit, celle de 14 points dans le chœur et celle de 28 dans la dette. La surface n'en reçoit aucun.
+- **La strate** se nomme par son nom ou par sa profondeur : `surface` ou `1`, `caves` ou `2`, `atelier` ou `3`, `reseau` ou `4`, `dette` ou `6`, `lit` ou `7`.
+- **Le joueur** est le correct quand on n'en nomme aucun ; dans l'atelier, le réseau et la dette, c'est le naturel, et dans le lit, l'attentif. Le seuil de la dette est son issue, soldée ou en défaut. Le lit n'a pas de seuil à franchir : le simulateur donne le moment de sa descente, une crue après le bassin plein.
+- **`--objets`** emporte des objets d'en haut : `jeu-correct`, ou une liste d'identifiants. Le jeu correct, c'est la présélection de 12 points à la surface : l'équipe, le double écran, le serveur, la filiale, la turbine. L'atelier y ajoute celle de 9 points dans les caves : la faucille, le calendrier, le registre, la meule. Dans le réseau, la dette et le lit, ce sont les objets qui y agissent : pour le réseau, la présélection de 9 points dans les caves et celle de 16 dans l'atelier ; pour la dette, la présélection de 21 points dans le réseau et celle de 14 dans le chœur ; pour le lit, celle de 14 points dans le chœur et celle de 28 dans la dette. La surface n'en reçoit aucun.
 - **`--comparer`** joue chaque partie deux fois, sans objet puis avec, et dit si I5 est tenu : le seuil en moins de 3 h 15 sans aucun artefact.
 - **`--limite`** borne la partie, en heures de jeu (4 par défaut) ; **`--json`** rend les résultats en JSON.
 - `sim/simulateur.ts` fait le travail, et `sim/simuler.mjs` le lance sous Node : Vite (`runnerImport`) charge le TypeScript et la logique des strates, sans rendu ni navigateur.
