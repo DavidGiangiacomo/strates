@@ -2,6 +2,7 @@ import type { DefinitionStrate } from "../../noyau/logique/types";
 import { logique, type ActionReseau, type EtatReseau } from "./logique";
 import { formaterMuids } from "./logique/notation";
 import { textes } from "./textes.fr";
+import { SONS_RESEAU } from "./vue/sons";
 import { PALETTE, POLICE } from "./vue/theme";
 import Vue from "./vue/Vue.svelte";
 
@@ -17,4 +18,7 @@ export const strate: DefinitionStrate<EtatReseau, ActionReseau> = {
   // Les glyphes du noyau, sans les disques : sur le plan, ils disent qu'une source est à plein, et la
   // vanne se dessine en quarts de disque (fiche, § 7). La vue a les siens, un par mot opaque.
   glyphes: "◇◆□■△▽◁▷",
+  // L'eau enfermée dans la pierre et le plomb, la voûte de la citerne, la vanne, la pose et la mine du
+  // carnet (fiche, § 6).
+  sons: SONS_RESEAU,
 };

@@ -12,6 +12,9 @@
   // en haut. Les nombres s'écrivent en entier, les milliers séparés d'un point, et se disent sans
   // séparateur aux lecteurs d'écran. Tant qu'ils sont opaques, les noms du plan, les unités et le
   // goulot s'écrivent en glyphes, et la vanne se dessine en quarts de disque, sans légende (§ 7).
+  // On entend l'eau des conduites, les bassins qui montent et les déversoirs de leur côté du plan, la
+  // voûte de la citerne, la vanne, la pose et la mine du carnet (`sons.ts`).
+  import { untrack } from "svelte";
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
     aPlein,
@@ -66,9 +69,19 @@
     SERVICE,
     VILLE,
   } from "./plan";
+  import {
+    AMBIANCES,
+    crans,
+    FONDUS,
+    mine,
+    plomb,
+    volumesAmbiances,
+    type AmbianceReseau,
+  } from "./sons";
   import { VARIABLES } from "./theme";
 
-  let { etat, agir, o, lisible, mode, noyau }: ProprietesVue<EtatReseau, ActionReseau> = $props();
+  let { etat, agir, o, lisible, mode, noyau, son }: ProprietesVue<EtatReseau, ActionReseau> =
+    $props();
 
   /** Les lignes du carnet que la vue montre. */
   const LIGNES = 10;
@@ -265,6 +278,52 @@
     return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
   };
   const place = $derived(choisie === null ? null : placeRegard(surTrace(choisie)));
+
+  // ——— Le son (fiche, § 6)
+
+  // Les boucles suivent l'état du réseau : l'eau des conduites, celle des bassins qui montent et des
+  // déversoirs, de leur côté du plan, et la voûte. Chacune n'est réglée que quand son volume change.
+  const volumes = $derived(volumesAmbiances(etat));
+  const reglees: Partial<Record<AmbianceReseau, number>> = {};
+  $effect(() => {
+    const v = volumes;
+    untrack(() => {
+      for (const nom of AMBIANCES) {
+        if ((reglees[nom] ?? 0) === v[nom]) continue;
+        reglees[nom] = v[nom];
+        son.ambiance(nom, { volume: v[nom], fondu: FONDUS[nom] });
+      }
+    });
+  });
+
+  // Une conduite posée ou élargie sonne la pierre et le plomb ; une vanne tournée grince, un cran
+  // par quart. Ce qui était là au montage de la vue ne sonne pas.
+  const poses = $derived(etat.conduites.map((c) => `${c.trace}:${c.calibre}:${c.vanne}`).join(" "));
+  let connues = untrack(() => new Map(etat.conduites.map((c) => [c.trace, { ...c }])));
+  $effect(() => {
+    void poses;
+    untrack(() => {
+      for (const c of etat.conduites) {
+        const avant = connues.get(c.trace);
+        if (!avant || c.calibre > avant.calibre) son.jouer("plomb", plomb(c.calibre, c.trace));
+        if (avant && c.vanne !== avant.vanne) {
+          for (const reglage of crans(avant.vanne, c.vanne, c.trace)) {
+            son.jouer("grincement", reglage);
+          }
+        }
+      }
+      connues = new Map(etat.conduites.map((c) => [c.trace, { ...c }]));
+    });
+  });
+
+  // Une ligne au carnet : la mine de plomb, une fois, même si plusieurs s'écrivent à la fois.
+  let ecritesEntendues = untrack(() => etat.ecrites);
+  $effect(() => {
+    const ecrites = etat.ecrites;
+    if (ecrites <= ecritesEntendues) return;
+    ecritesEntendues = ecrites;
+    untrack(() => son.jouer("mine", mine(ecrites)));
+  });
 </script>
 
 <svelte:window onkeydown={touche} />

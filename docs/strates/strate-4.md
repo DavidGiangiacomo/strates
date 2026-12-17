@@ -313,8 +313,8 @@ Schéma, conduites, jauges (§5). Le design parlait de câbles : ici, ce sont de
   - le déversoir : une chute ;
   - une vanne : un grincement de métal, d'un cran par quart ;
   - une conduite posée ou élargie : de la pierre et du plomb ;
-  - le carnet : une plume ;
-  - la citerne en service : un bourdon grave, tenu. C'est le chœur dessous, et rien ne le dit.
+  - le carnet : la mine de plomb sur la page réglée (la plume est aux caves) ;
+  - la citerne en service : un bourdon grave, tenu, la voûte qui résonne. C'est le chœur dessous, et rien ne le dit.
 
   Pas de musique.
 - **Jouable sans le son.** Le son ne dit rien que le plan ne montre.
@@ -387,6 +387,30 @@ La vue est dans `vue/Vue.svelte`, et le dessin du plan dans `vue/plan.ts`. Elle 
   - Garamond plutôt que Palatino, que les caves ont déjà ;
   - V ferme, et Maj+V ouvre : une touche pour chaque sens ;
   - le regard s'ouvre au clic, et non au survol.
+
+### Dans le code ([#97](https://github.com/DavidGiangiacomo/strates/issues/97))
+
+*Choix tranchés le 17 décembre 2026 : le carnet s'écrit à la mine de plomb, la plume étant aux caves ; la citerne est une voûte qui résonne, sans voyelle.*
+
+Les sons sont calculés, sans fichier, dans `vue/sons.ts`. Aucun n'est commun avec une autre couche, et les tests le gardent. Pas de musique.
+
+- **L'eau des conduites**, en boucle, suit ce que la ville reçoit, compté en ordres de grandeur :
+  - à l'arrivée, un filet seul, au milieu : des bulles serrées dans un tube de plomb ;
+  - puis le courant des conduites de pierre gagne toute la largeur. Il sonne creux, comme l'air d'un long tube, et le filet s'efface dessous.
+
+  Rien ne coule, rien ne sonne.
+- **Un bassin qui monte** : l'eau s'agite contre ses murs, par clapots sourds et glouglous. **Un déversoir qui coule** : une chute, claire et continue ; une source qui déborde chute aussi. Chacun sonne du côté du plan où il est, à gauche, au milieu ou à droite, et un peu plus fort s'ils sont plusieurs.
+- **La citerne en service**, quand son eau passe : la voûte résonne. C'est une note grave, vers 62 hertz, faite de ses partiels :
+  - elle respire en six secondes et gonfle en douze ;
+  - elle vient de la droite, et la salle la renvoie partout, avec quelques gouttes en écho ;
+  - elle s'éveille en huit secondes.
+
+  Elle n'a pas de voyelle : la voix chantée reste au chœur, et à la conduite qui chante ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
+- **Une vanne** grince, un cran par quart, à trois dixièmes de seconde l'un de l'autre, du côté de sa conduite : du fer qui accroche et lâche, puis le cran qui tombe. Elle grince un peu plus haut quand elle s'ouvre.
+- **Une conduite posée ou élargie** : la pierre qui glisse et se pose, puis le plomb qu'on serre. Plus le calibre est fort, plus c'est grave.
+- **Le carnet** : la mine de plomb, trois traits doux, à droite, un quart de seconde après le geste. Une seule fois, même si plusieurs lignes s'écrivent à la fois.
+- **Ce qui était là** au montage de la vue ne sonne pas : ni les conduites déjà posées, ni les lignes déjà écrites.
+- **Jouable sans le son** : chaque son redit ce que le plan montre, la flèche, l'écume, la vanne ou la ligne du carnet.
 
 ## 7. Opacité et Compréhension
 
@@ -623,7 +647,7 @@ Ce qui le fait tenir :
 7. **Le graphe à κ = 50** ne paraît jamais dans le réseau (§ 7). La précaution du design doc reste écrite : le graphe ne montre que ce qui est relié.
 8. **Les cinq minutes en présence** : longues, devant des jauges immobiles ? C'est la fin du réseau, et le joueur peut regarder la citerne. Si le playtest les trouve trop longues, le carnet pourrait en dire un peu plus pendant qu'elles passent.
 9. **La feuille qui annonce** ([fiche de l'atelier](strate-3.md), § 8) écrit « Vanne 3 : ouverte d'un » : la vanne 3 est celle de la source 2. La ligne est plausible, puisqu'une vanne de source se règle aussi, mais sa source déborde alors. À fixer avec les objets étranges ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
-10. **La citerne** (§ 2) : le bourdon de la citerne en service, et celui de la conduite qui chante au seuil, doivent annoncer le chœur sans se confondre. À régler avec le son ([#97](https://github.com/DavidGiangiacomo/strates/issues/97)).
+10. **La citerne** (§ 2) : le bourdon de la citerne en service, et celui de la conduite qui chante au seuil, doivent annoncer le chœur sans se confondre. Le son ([#97](https://github.com/DavidGiangiacomo/strates/issues/97)) a fait de la citerne une voûte qui résonne, sans voyelle : la voix chantée reste au chœur, et à la conduite qui chante, que codera [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
 11. **Le chœur** ([fiche](strate-5.md), § 5) supposait déjà les réflexes du réseau : chercher le maillon le plus faible, et relever ce qui est bas. Ils y sont. Sa révision ([#63](https://github.com/DavidGiangiacomo/strates/issues/63)) pourra s'appuyer sur cette fiche.
 12. **La remontée finale** (§11) : le plan à sec, les jauges à zéro, le carnet ouvert à sa dernière ligne. À décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
 13. **L'éveil des multiplicateurs** à la première source reliée (§ 8) : le code les éveille ainsi ([#69](https://github.com/DavidGiangiacomo/strates/issues/69)). La première simulation les faisait agir dès l'arrivée, où la source 1 débordait aussitôt : elle trouvait 2 h 13 avec les objets, au lieu de 2 h 10.
