@@ -1,11 +1,17 @@
 // @vitest-environment happy-dom
 // La vue du réseau (fiche, § 6) : le plan sur son mur de calcaire, ses tracés et ses conduites, les
 // jauges et les déversoirs, le regard posé sur le plan, le clavier, le carnet de relevés, et sous le
-// plan, la ville : ce qu'elle reçoit, la provision et le compteur.
+// plan, la ville : ce qu'elle reçoit, la provision et le compteur. Et ce qu'on en entend.
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { strate } from "..";
-import type { CommandesNoyau, ContexteTick, SonStrate } from "../../../noyau/logique/types";
+import type {
+  CommandesNoyau,
+  ContexteTick,
+  ReglageAmbiance,
+  ReglageEffet,
+  SonStrate,
+} from "../../../noyau/logique/types";
 import { logique, type ActionReseau, type EtatReseau } from "../logique";
 import { etatInitial } from "../logique/etat";
 import { OPAQUES } from "../logique/regles";
@@ -31,6 +37,7 @@ function monter(
   modifs: (etat: EtatReseau) => void = () => {},
   mode: "jeu" | "remontee" = "jeu",
   opaques: string[] = [],
+  son: SonStrate = silence,
 ) {
   const etat = $state(etatInitial());
   modifs(etat);
@@ -46,7 +53,7 @@ function monter(
       o: (cle: string) => strate.textes[cle] ?? `?${cle}`,
       lisible: (element: string) => !caches.includes(element),
       mode,
-      son: silence,
+      son,
     },
   });
   flushSync();
@@ -524,5 +531,99 @@ describe("le clavier et les lecteurs d'écran (fiche, § 6)", () => {
     expect(trace(2)!.getAttribute("aria-label")).toBe(
       "Conduite 2, de Bassin bas à Ville : 10 pouces sur 10 pouces, vanne ouverte.",
     );
+  });
+});
+
+describe("le son (fiche, § 6)", () => {
+  /** Une écoute : ce que la vue fait jouer, effets et boucles. */
+  function ecoute() {
+    const effets: [string, ReglageEffet | undefined][] = [];
+    const ambiances: [string, ReglageAmbiance][] = [];
+    const son: SonStrate = {
+      jouer: (nom, reglage) => effets.push([nom, reglage]),
+      ambiance: (nom, reglage) => ambiances.push([nom, reglage]),
+      voix() {},
+      note() {},
+    };
+    /** Le dernier volume réglé d'une boucle, ou rien si elle n'a jamais été réglée. */
+    const volume = (nom: string) => ambiances.filter(([n]) => n === nom).at(-1)?.[1].volume;
+    return { son, effets, ambiances, volume, noms: () => effets.map(([nom]) => nom) };
+  }
+
+  it("fait couler un filet dès l'arrivée, sans courant ni rien d'autre", () => {
+    const { son, ambiances, volume } = ecoute();
+    const { avancer } = monter(undefined, "jeu", [], son);
+    avancer(2);
+    expect(volume("filet")).toBeGreaterThan(0);
+    expect(ambiances.map(([nom]) => nom)).toEqual(["filet"]);
+    // Rien ne change : rien n'est réglé de nouveau.
+    avancer(30);
+    expect(ambiances).toHaveLength(1);
+  });
+
+  it("fait entendre, à gauche, le bassin bas qui monte, puis son déversoir", () => {
+    const { son, volume } = ecoute();
+    const { appliquer, avancer } = monter((e) => (e.caisse = 2), "jeu", [], son);
+    cliquer(trace(3));
+    appliquer();
+    avancer(1);
+    expect(volume("agite-gauche")).toBeGreaterThan(0);
+    expect(volume("chute-gauche")).toBeUndefined();
+    avancer(240);
+    expect(volume("chute-gauche")).toBeGreaterThan(0);
+    expect(volume("agite-droite")).toBeUndefined();
+  });
+
+  it("sonne la pierre et le plomb d'une conduite posée, puis élargie, plus grave", () => {
+    const { son, effets, noms } = ecoute();
+    const { appliquer, avancer } = monter((e) => (e.caisse = 30), "jeu", [], son);
+    // Ce qui était là au montage ne sonne pas.
+    expect(noms()).not.toContain("plomb");
+    cliquer(trace(3));
+    appliquer();
+    expect(noms()).toContain("plomb");
+    const pose = effets.find(([nom]) => nom === "plomb")![1]!;
+    expect(pose.panoramique).toBeLessThan(0);
+    avancer(1);
+    effets.length = 0;
+    trace(2)!.dispatchEvent(new KeyboardEvent("keydown", { key: "e", bubbles: true }));
+    flushSync();
+    appliquer();
+    const elargie = effets.find(([nom]) => nom === "plomb")![1]!;
+    expect(elargie.vitesse).toBeLessThan(pose.vitesse!);
+  });
+
+  it("fait grincer la vanne d'un cran par quart, et écrit à la mine de plomb", () => {
+    const { son, effets, noms } = ecoute();
+    const { appliquer } = monter(undefined, "jeu", [], son);
+    trace(2)!.dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true }));
+    flushSync();
+    appliquer();
+    expect(noms()).toEqual(["grincement", "mine"]);
+    effets.length = 0;
+    // Fermée d'un coup, depuis les trois quarts : trois crans.
+    cliquer(trace(2));
+    const fermee = [...document.querySelectorAll<HTMLInputElement>(".vanne input")][0]!;
+    fermee.dispatchEvent(new Event("change", { bubbles: true }));
+    flushSync();
+    appliquer();
+    expect(noms().filter((n) => n === "grincement")).toHaveLength(3);
+    expect(noms().filter((n) => n === "mine")).toHaveLength(1);
+  });
+
+  it("fait résonner la voûte quand la citerne est en service", () => {
+    const { son, volume } = ecoute();
+    monter(
+      (e) => {
+        e.citerne = true;
+        e.chante = true;
+        e.conduites.push({ trace: 13, calibre: 11, vanne: 1 });
+        e.debits[13] = 1e11;
+      },
+      "jeu",
+      [],
+      son,
+    );
+    expect(volume("voute")).toBeGreaterThan(0);
   });
 });
