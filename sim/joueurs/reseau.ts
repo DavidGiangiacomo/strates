@@ -9,7 +9,7 @@
 // - le réflexe relie dès qu'il peut, et quand un bassin monte, élargit ce qui y entre ; celui qui
 //   apprend joue ainsi pendant dix minutes, puis comme le naturel ;
 // - le joueur « moins cher » fait toujours l'achat le moins cher, quel qu'il soit.
-// L'équilibrage les reprendra (#99).
+// L'équilibrage les mesure (#99) : sim/mesures/reseau.ts, tests/equilibrage-reseau.test.ts.
 import type { Noyau } from "../../src/noyau/logique/noyau";
 import {
   aPlein,
@@ -116,6 +116,19 @@ export const REFLEXE: ProfilReseau = {
   attention: 5,
   strategie: "reflexe",
   vannes: false,
+};
+
+/** Les neuf profils de la fiche (§ 4), du parfait au réflexe. */
+export const JOUEURS: Readonly<Record<string, ProfilReseau>> = {
+  parfait: PARFAIT,
+  naturel: NATUREL,
+  prevoyant: PREVOYANT,
+  apprend: APPREND,
+  distrait: DISTRAIT,
+  prudent: PRUDENT,
+  "sans-vannes": SANS_VANNES,
+  "moins-cher": MOINS_CHER,
+  reflexe: REFLEXE,
 };
 
 /** Le joueur qui apprend joue en réflexe pendant ses dix premières minutes. */

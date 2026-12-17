@@ -10,6 +10,7 @@ import {
   OBJETS_JEU_CORRECT,
   OBJETS_JEU_CORRECT_ATELIER,
   OBJETS_JEU_CORRECT_DETTE,
+  OBJETS_JEU_CORRECT_RESEAU,
   rediger,
   simuler,
   verdictI5,
@@ -50,6 +51,9 @@ describe("les arguments du simulateur", () => {
       "distrait",
       "sans-un-geste",
     ]);
+    // Le réseau joue le naturel quand on n'en nomme aucun, et a les neuf joueurs de sa fiche.
+    expect(lireArguments(["4"])).toMatchObject({ strate: "reseau", joueurs: ["naturel"] });
+    expect(lireArguments(["reseau", "tous"]).joueurs).toHaveLength(9);
     // La dette joue le naturel quand on n'en nomme aucun, et a les onze joueurs de sa fiche.
     expect(lireArguments(["6"])).toMatchObject({ strate: "dette", joueurs: ["naturel"] });
     expect(lireArguments(["dette", "tous"]).joueurs).toHaveLength(11);
@@ -73,6 +77,9 @@ describe("les arguments du simulateur", () => {
       objets: OBJETS_JEU_CORRECT_ATELIER,
     });
     expect(OBJETS_JEU_CORRECT_ATELIER).toEqual([...OBJETS_JEU_CORRECT, ...preselection(9, 2)]);
+    // Le réseau reçoit ceux des caves et de l'atelier.
+    expect(lireArguments(["reseau", "--comparer"]).objets).toEqual(OBJETS_JEU_CORRECT_RESEAU);
+    expect(OBJETS_JEU_CORRECT_RESEAU).toEqual([...preselection(9, 2), ...preselection(16, 3)]);
     // La dette reçoit ceux du réseau et du chœur.
     expect(lireArguments(["dette", "--comparer"]).objets).toEqual(OBJETS_JEU_CORRECT_DETTE);
     expect(OBJETS_JEU_CORRECT_DETTE).toEqual([...preselection(21, 4), ...preselection(14, 5)]);
@@ -87,7 +94,7 @@ describe("les arguments du simulateur", () => {
 
   it("disent ce qui ne va pas", () => {
     expect(() => lireArguments([])).toThrow(/Quelle strate/);
-    expect(() => lireArguments(["reseau"])).toThrow(/Strate inconnue : reseau/);
+    expect(() => lireArguments(["choeur"])).toThrow(/Strate inconnue : choeur/);
     expect(() => lireArguments(["caves", "parfait"])).toThrow(
       /Joueur inconnu pour caves : parfait/,
     );
@@ -148,6 +155,16 @@ describe("les parties simulées", () => {
     expect(avec!.valeur).toBeGreaterThan(2 * sans.valeur);
   });
 
+  it("mesurent le réseau : le naturel finit sous I5, plus vite avec les objets d'un jeu correct", async () => {
+    const [resultat] = await jouer(lireArguments(["reseau", "--comparer"]));
+    const { sans, avec } = resultat!;
+    expect(sans.seuil!).toBeLessThan(LIMITE_I5);
+    expect(avec!.seuil!).toBeLessThan(sans.seuil!);
+    expect(sans.points).toBe(21);
+    expect(sans.details).toContainEqual(["Sources reliées", "6 sur 6"]);
+    expect(avec!.details).toContainEqual(["Plafond × 4 atteint", "non"]);
+  });
+
   it("mesurent la dette : le naturel solde sous I5, plus vite avec les objets d'un jeu correct", async () => {
     const [resultat] = await jouer(lireArguments(["dette", "--comparer"]));
     const { sans, avec } = resultat!;
@@ -180,7 +197,7 @@ describe("les parties simulées", () => {
 
   it("s'arrête sur une erreur, avec le mode d'emploi", () => {
     expect(() =>
-      execFileSync("node", ["sim/simuler.mjs", "reseau"], { encoding: "utf8", stdio: "pipe" }),
-    ).toThrow(/Strate inconnue : reseau/);
+      execFileSync("node", ["sim/simuler.mjs", "choeur"], { encoding: "utf8", stdio: "pipe" }),
+    ).toThrow(/Strate inconnue : choeur/);
   });
 });
