@@ -667,7 +667,10 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
   formules,
   rappel,
 
-  /** Pour le journal de session : la caisse, ce que reçoit la ville, les sources, les goulots. */
+  /**
+   * Pour le journal de session : la caisse, ce que reçoit la ville, les sources, les goulots, et ceux
+   * défaits avant le signal, que la recette compare aux goulots nommés par le carnet (#111).
+   */
   releve(etat) {
     return {
       caisse: Math.floor(etat.caisse),
@@ -678,6 +681,7 @@ export const logique: LogiqueStrate<EtatReseau, ActionReseau> = {
       conduites: etat.conduites.length,
       goulots: goulots(etat).length,
       tenue: Math.floor(etat.tenue),
+      avantSignal: etat.avantSignal,
     };
   },
 };

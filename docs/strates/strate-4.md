@@ -1,6 +1,6 @@
 # Strate 4 — Le réseau
 
-*Fiche de design, issue [#62](https://github.com/DavidGiangiacomo/strates/issues/62). Écrite après la bible narrative ([#43](https://github.com/DavidGiangiacomo/strates/issues/43)), le design de la Compréhension ([#44](https://github.com/DavidGiangiacomo/strates/issues/44)) et le catalogue des objets ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), qui avait déjà nommé ceux du réseau. Les chiffres viennent des joueurs automatiques de la boucle codée ([#69](https://github.com/DavidGiangiacomo/strates/issues/69)), neuf profils de joueur (§ 4), qui ont repris une première simulation grossière. L'équilibrage les a repris avec le simulateur headless ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)) : leurs mesures sont dans [`strate-4-mesures.md`](strate-4-mesures.md).*
+*Fiche de design, issue [#62](https://github.com/DavidGiangiacomo/strates/issues/62). Écrite après la bible narrative ([#43](https://github.com/DavidGiangiacomo/strates/issues/43)), le design de la Compréhension ([#44](https://github.com/DavidGiangiacomo/strates/issues/44)) et le catalogue des objets ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)), qui avait déjà nommé ceux du réseau. Les chiffres viennent des joueurs automatiques de la boucle codée ([#69](https://github.com/DavidGiangiacomo/strates/issues/69)), neuf profils de joueur (§ 4), qui ont repris une première simulation grossière. L'équilibrage les a repris avec le simulateur headless ([#99](https://github.com/DavidGiangiacomo/strates/issues/99)) : leurs mesures sont dans [`strate-4-mesures.md`](strate-4-mesures.md). Le réseau est publié pour sa recette ([#111](https://github.com/DavidGiangiacomo/strates/issues/111), [`strate-4-recette.md`](strate-4-recette.md)), où seul un lien de départ mène.*
 
 *Choix tranchés le 27 novembre 2026 :*
 - *capter, puis réparer. Sur un plan fixe, six sources se relient une à une, chacune des centaines de fois plus forte que la précédente. Chacune crée des goulots en aval, qu'on répare en élargissant une conduite ou en reliant une autre route ;*
@@ -347,7 +347,7 @@ La vue est dans `vue/Vue.svelte`, et le dessin du plan dans `vue/plan.ts`. Elle 
 - **Le regard** d'une conduite donne son débit sur son calibre, « élargir » avec son prix, et sa vanne, en cinq positions.
 - **Le carnet de relevés** met sa ligne la plus récente en haut, et les lecteurs d'écran l'entendent.
 - **Sur un téléphone**, le plan garde une taille lisible et défile en largeur, sans élargir la page.
-- **Comme l'atelier**, le réseau n'est inscrit au registre qu'en développement. Les outils de développement y sautent, ou juste avant la dernière source.
+- **Le réseau était d'abord inscrit au registre en développement seulement**, comme l'atelier. Il est publié pour sa recette ([#111](https://github.com/DavidGiangiacomo/strates/issues/111)) : sans les strates 3 et 5, seul le lien de départ y mène (`?depart=reseau`), et au seuil, « creuser » dit que la suite arrive bientôt. Les outils de développement y sautent, ou juste avant la dernière source.
 
 ### Dans le code ([#83](https://github.com/DavidGiangiacomo/strates/issues/83))
 
@@ -645,6 +645,8 @@ Ce qui le fait tenir :
 **Ce qui le ferait tomber** : un réseau qu'on répare en cliquant sur ce qui est marqué, sans le lire. Ou une attente entre deux sources, si les réparations venaient trop vite et laissaient le joueur sans rien à faire.
 
 **Recommandation** : à la recette ([#111](https://github.com/DavidGiangiacomo/strates/issues/111)), observer si les joueurs cherchent le goulot en aval avant que le carnet ne le nomme, et s'ils comprennent la conduite au plus large et la vanne.
+
+**Le protocole est écrit** ([`strate-4-recette.md`](strate-4-recette.md)) : quatre testeurs, chez eux, arrivés dans le réseau par un lien de départ, sans aucun objet, puis un entretien. Ses critères sont fixés d'avance : le bout, le goulot cherché en aval, la conduite au plus large, et les cinq minutes. Le relevé du journal compte désormais les goulots défaits avant le signal, que l'analyse compare à ceux que le carnet a nommés.
 
 ## 13. Questions ouvertes
 

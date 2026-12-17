@@ -27,11 +27,13 @@ Réglage unique du dépôt, déjà nécessaire au premier déploiement : *Settin
 | [`docs/strates/strate-3.md`](docs/strates/strate-3.md) | Fiche de design de la strate 3, l'atelier |
 | [`docs/strates/strate-3-mesures.md`](docs/strates/strate-3-mesures.md) | Mesures d'équilibrage de l'atelier, générées par la CI |
 | [`docs/strates/strate-4.md`](docs/strates/strate-4.md) | Fiche de design de la strate 4, le réseau |
+| [`docs/strates/strate-4-mesures.md`](docs/strates/strate-4-mesures.md) | Mesures d'équilibrage du réseau, générées par la CI |
 | [`docs/strates/strate-5.md`](docs/strates/strate-5.md) | Fiche de design de la strate 5, le chœur |
 | [`docs/strates/strate-6.md`](docs/strates/strate-6.md) | Fiche de design de la strate 6, la dette |
 | [`docs/strates/strate-7.md`](docs/strates/strate-7.md) | Fiche de design de la strate 7, le lit |
 | [`docs/strates/strate-6-mesures.md`](docs/strates/strate-6-mesures.md) | Mesures d'équilibrage de la dette, générées par la CI |
 | [`docs/strates/strate-7-mesures.md`](docs/strates/strate-7-mesures.md) | Mesures d'équilibrage du lit, générées par la CI |
+| [`docs/strates/strate-4-recette.md`](docs/strates/strate-4-recette.md) | Protocole et critères de la recette R5 du réseau, écrits avant la recette ; puis son compte rendu |
 | [`docs/strates/strate-6-recette.md`](docs/strates/strate-6-recette.md) | Protocole et critères de la recette R5 de la dette, écrits avant la recette ; puis son compte rendu |
 | [`docs/strates/strate-7-recette.md`](docs/strates/strate-7-recette.md) | Protocole et critères de la recette R5 du lit, écrits avant la recette ; puis son compte rendu |
 | [`docs/strates/descente-1-2.md`](docs/strates/descente-1-2.md) | Storyboard du passage de la surface aux caves : fouille, choix des objets, descente, arrivée |
@@ -78,9 +80,10 @@ Pour les playtests (#26 ; [protocole](docs/playtest-mvp.md), § 3 et § 9). L'ob
 - Un bouton « journal T3 », en bas à gauche, ouvre son panneau : « Exporter » (un fichier JSON), « Analyser » (les gestes du protocole) et « Arrêter le journal ».
 - `?journal=non` l'arrête. `npm run analyse` lit les fichiers exportés.
 
-Pour les recettes, un lien de départ commence une partie neuve dans une strate profonde, avec les objets et la Compréhension d'un jeu correct :
-- la dette ([protocole](docs/strates/strate-6-recette.md), § 3) : `…/strates/?depart=dette&journal=D1` ;
-- le lit ([protocole](docs/strates/strate-7-recette.md), § 3), après une dette soldée ou en défaut : `…/strates/?depart=lit-soldee&journal=T1`, ou `?depart=lit-defaut`.
+Pour les recettes, un lien de départ commence une partie neuve dans une strate profonde :
+- le réseau ([protocole](docs/strates/strate-4-recette.md), § 3), sans aucun objet : `…/strates/?depart=reseau&journal=R1` ;
+- la dette ([protocole](docs/strates/strate-6-recette.md), § 3), avec les objets et la Compréhension d'un jeu correct : `…/strates/?depart=dette&journal=D1` ;
+- le lit ([protocole](docs/strates/strate-7-recette.md), § 3), de même, après une dette soldée ou en défaut : `…/strates/?depart=lit-soldee&journal=T1`, ou `?depart=lit-defaut`.
 
 Il ne remplace jamais une partie en cours, et l'adresse l'oublie aussitôt.
 
