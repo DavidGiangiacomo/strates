@@ -1,11 +1,13 @@
-// Les départs de recette (#113, #120) : une partie neuve à l'arrivée dans la dette, ou dans le lit
-// après une dette soldée ou en défaut, avec les objets et la Compréhension d'un jeu correct, sans
-// absence à rattraper.
+// Les départs de recette (#111, #113, #120) : une partie neuve à l'arrivée dans le réseau sans aucun
+// objet, ou dans la dette, ou dans le lit après une dette soldée ou en défaut, avec les objets et la
+// Compréhension d'un jeu correct, sans absence à rattraper.
 import { describe, expect, it } from "vitest";
 import { preselection } from "../noyau/logique/artefacts";
 import { Noyau } from "../noyau/logique/noyau";
 import { ecrireSauvegarde, lireSauvegarde } from "../noyau/logique/sauvegarde";
 import { creerRegistre } from "../strates/registre";
+import type { EtatReseau } from "../strates/s4-reseau/logique/etat";
+import { OPAQUES as OPAQUES_RESEAU } from "../strates/s4-reseau/logique/regles";
 import type { EtatDette } from "../strates/s6-dette/logique";
 import { OPAQUES } from "../strates/s6-dette/logique/regles";
 import type { EtatLit } from "../strates/s7-lit/logique";
@@ -13,6 +15,7 @@ import {
   creerDepart,
   demandeDepart,
   KAPPA_JEU_CORRECT,
+  KAPPA_RESEAU_SANS_OBJET,
   RYTHME_JEU_CORRECT,
   sansDepart,
 } from "./depart";
@@ -25,6 +28,7 @@ describe("le lien de départ", () => {
     expect(demandeDepart(adresse("?depart=lit-soldee"))).toBe("lit-soldee");
     expect(demandeDepart(adresse("?depart=dette&journal=D1"))).toBe("dette");
     expect(demandeDepart(adresse("?journal=T1&depart=lit-defaut"))).toBe("lit-defaut");
+    expect(demandeDepart(adresse("?depart=reseau&journal=R1"))).toBe("reseau");
     expect(demandeDepart(adresse("?depart=fond"))).toBeNull();
     expect(demandeDepart(adresse("?depart=constructor"))).toBeNull();
     expect(demandeDepart(adresse(""))).toBeNull();
@@ -135,5 +139,35 @@ describe("la partie de départ", () => {
       expect(lit.objets.every((id) => id.startsWith("s5-") || id.startsWith("s6-"))).toBe(true);
       expect(noyau.etat.meta.journal.strates.at(-1)).toMatchObject({ strate: 7 });
     }
+  });
+
+  it("commence à l'arrivée dans le réseau sans aucun objet : trois strates au journal, rien d'emporté", () => {
+    const etat = creerDepart("reseau", 7, MAINTENANT);
+    expect(etat.profondeur).toBe(4);
+    expect(etat.kappa).toBe(KAPPA_RESEAU_SANS_OBJET);
+    expect(etat.artefacts).toEqual([]);
+    const journal = etat.meta.journal.strates;
+    expect(journal.map((e) => e.strate)).toEqual([1, 2, 3]);
+    for (const e of journal) {
+      // Chaque strate a sa fouille, et n'en a rien emporté : rien non plus à nommer plus bas.
+      expect(e.fouille!.emportes).toEqual([]);
+      expect(e.nommes).toEqual([]);
+    }
+    expect(journal.at(-1)!.seuil).toEqual({ le: MAINTENANT });
+    const minutes = [1, 2, 3].reduce((s, n) => s + RYTHME_JEU_CORRECT[n as 1 | 2 | 3].minutes, 0);
+    expect(MAINTENANT - etat.partieCreeeLe).toBe(minutes * 60_000);
+    expect(lireSauvegarde(ecrireSauvegarde(etat, "0.0.0"), "0.0.0").type).toBe("ok");
+  });
+
+  it("ouvre le réseau sans absence à rattraper, toute son opacité à lever et sans objet qui agisse", async () => {
+    const noyau = new Noyau(creerRegistre(), creerDepart("reseau", 7, MAINTENANT));
+    await noyau.demarrer(MAINTENANT);
+    expect(noyau.strate.logique.numero).toBe(4);
+    expect(noyau.rattraper(MAINTENANT).type).toBe("aucune");
+    noyau.tick(0.1);
+    const reseau = noyau.etatStrate as EtatReseau;
+    expect(reseau.objets).toEqual([]);
+    expect([...noyau.elementsOpaques()].sort()).toEqual(Object.values(OPAQUES_RESEAU).sort());
+    expect(noyau.etat.meta.journal.strates.at(-1)).toMatchObject({ strate: 4 });
   });
 });

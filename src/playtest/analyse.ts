@@ -4,7 +4,9 @@
 // Pour la recette du lit (docs/strates/strate-7-recette.md, § 5) : l'attente, les départs et les
 // retours, les gestes, les phrases du jeu et le bassin plein. Pour celle de la dette
 // (docs/strates/strate-6-recette.md, § 5) : les séances, les promesses et les refus, les reports, les
-// tablettes brisées, la grande crue et l'issue.
+// tablettes brisées, la grande crue et l'issue. Pour celle du réseau (docs/strates/strate-4-recette.md,
+// § 5) : les séances, les sources reliées, les routes, les goulots trouvés avant le signal ou
+// nommés par le carnet, la citerne et le seuil.
 // Ce module n'importe que des types : Node peut l'exécuter tel quel (analyser.mjs).
 import type { EvenementJournal, JournalExporte } from "./journal";
 import type { Releve } from "../noyau/logique/types";
@@ -62,8 +64,50 @@ export interface AnalyseSession {
     /** Les ouvertures de l'aide des caves. */
     aide: number;
   } | null;
+  reseau: AnalyseReseau | null;
   dette: AnalyseDette | null;
   lit: AnalyseLit | null;
+}
+
+/** Ce que le journal dit du réseau (docs/strates/strate-4-recette.md, § 5). */
+export interface AnalyseReseau {
+  /** Les ouvertures du jeu dans le réseau, la première comprise. */
+  seances: number;
+  /** Les départs : les absences d'au moins cinq minutes, chacune en minutes, dans l'ordre. */
+  departs: number[];
+  /** Le temps passé devant le réseau avant le premier départ, en minutes ; null s'il n'est jamais parti. */
+  avantPremierDepart: number | null;
+  /** Le temps passé devant le réseau, en minutes : le temps du réseau, moins les absences. */
+  presence: number;
+  /** Le temps du réseau, absences comprises, en minutes. */
+  duree: number;
+  /**
+   * Les sources reliées, dans l'ordre : leur numéro, et quand, en minutes du réseau. La source 1 l'est
+   * dès l'arrivée : une partie relie les sources 2 à 6.
+   */
+  sources: { source: number; a: number }[];
+  /** Les routes et les raccourcis posés, hors les conduites des sources ; les élargissements ; les réglages de vanne. */
+  routes: number;
+  elargissements: number;
+  vannes: number;
+  /** Les regards ouverts sur un bassin, tant que les unités ne se lisaient pas. */
+  regards: number;
+  /** Les déversoirs qui ont coulé : le carnet a nommé leur goulot ; le premier, en minutes. */
+  signaux: number;
+  premierSignal: number | null;
+  /** Les goulots défaits avant le signal : un bassin qui cesse de monter avant que son déversoir ne coule. */
+  avantSignal: number;
+  /** La citerne trouvée, puis pleine, en minutes du réseau ; null si elle ne l'est pas. */
+  citerne: number | null;
+  citernePleine: number | null;
+  /** Le seuil, cinq minutes sans goulot les six sources à plein, en minutes ; null s'il n'est pas venu. */
+  seuil: number | null;
+  /** Les ouvertures de l'aide du réseau. */
+  aide: number;
+  /** Les clics sur « creuser » avant le seuil, qui ont buté. */
+  resistances: number;
+  /** A-t-il cliqué sur « creuser » après le seuil ? Le réseau n'a pas de suite : le jeu le lui dit. */
+  creuse: boolean;
 }
 
 /** Ce que le journal dit de la dette (docs/strates/strate-6-recette.md, § 5). */
@@ -249,6 +293,52 @@ function analyserCaves(evenements: EvenementJournal[]): AnalyseSession["caves"] 
 /** Un temps de jeu en minutes, au dixième. */
 const enMinutes = (s: number) => Math.round((s / MINUTE) * 10) / 10;
 
+function analyserReseau(evenements: EvenementJournal[]): AnalyseReseau | null {
+  const reseau = evenements.filter((e) => e.s === 4);
+  if (reseau.length === 0) return null;
+  const absences = reseau.flatMap((e) => (e.type === "absence" ? [e] : []));
+  const departs = absences.filter((e) => e.duree >= DEPART);
+  const premier = departs[0];
+  const duree = Math.max(...reseau.map((e) => e.j));
+  const absent = absences.reduce((s, e) => s + e.duree, 0);
+  const traces = (cle: string) => reseau.filter((e) => e.type === "trace" && e.cle === cle);
+  const gestes = (type: string) =>
+    reseau.reduce((n, e) => n + (e.type === "action" && e.action.type === type ? e.n : 0), 0);
+  const quand = (cle: string) => {
+    const e = traces(cle)[0];
+    return e ? enMinutes(e.j) : null;
+  };
+  const signaux = traces("goulot.signale");
+  const seuil = reseau.find((e) => e.type === "seuil");
+  const creusers = reseau.flatMap((e) => (e.type === "creuser" ? [e] : []));
+  // Les goulots défaits avant le signal ne laissent pas de trace : le dernier relevé les compte.
+  const dernier = [...reseau].reverse().find((e) => nombre(releveDe(e), "avantSignal") !== null);
+  return {
+    seances: reseau.filter((e) => e.type === "debut").length,
+    departs: departs.map((e) => enMinutes(e.duree)),
+    avantPremierDepart: premier ? enMinutes(Math.max(0, premier.j - premier.duree)) : null,
+    presence: enMinutes(Math.max(0, duree - absent)),
+    duree: enMinutes(duree),
+    sources: traces("source.reliee").map((e) => ({
+      source: e.type === "trace" ? (e.valeurs?.source ?? 0) : 0,
+      a: enMinutes(e.j),
+    })),
+    routes: traces("conduite.posee").length,
+    elargissements: gestes("elargir"),
+    vannes: gestes("vanne"),
+    regards: gestes("regarder"),
+    signaux: signaux.length,
+    premierSignal: signaux[0] ? enMinutes(signaux[0].j) : null,
+    avantSignal: dernier ? nombre(releveDe(dernier), "avantSignal")! : 0,
+    citerne: quand("citerne.trouvee"),
+    citernePleine: quand("citerne.pleine"),
+    seuil: seuil ? enMinutes(seuil.j) : null,
+    aide: reseau.filter((e) => e.type === "aide").length,
+    resistances: creusers.filter((e) => e.reponse === "resiste").length,
+    creuse: creusers.some((e) => e.reponse !== "resiste"),
+  };
+}
+
 function analyserDette(evenements: EvenementJournal[]): AnalyseDette | null {
   const dette = evenements.filter((e) => e.s === 6);
   if (dette.length === 0) return null;
@@ -329,6 +419,7 @@ export function analyser(journal: JournalExporte): AnalyseSession {
     surface: analyserSurface(evenements),
     fouille: analyserFouille(evenements),
     caves: analyserCaves(evenements),
+    reseau: analyserReseau(evenements),
     dette: analyserDette(evenements),
     lit: analyserLit(evenements),
   };
@@ -350,6 +441,22 @@ const departsEnMots = (departs: number[], avantPremier: number | null) =>
   departs.length === 0
     ? "aucun départ"
     : `${departs.length} départ(s) (${departs.map((m) => `${m} min`).join(", ")}), le premier après ${avantPremier} min`;
+
+/** Les lignes du réseau : ce que le journal en dit, pour la fiche du testeur (strate-4-recette.md, § 8). */
+function resumerReseau(r: AnalyseReseau): string[] {
+  const sources =
+    r.sources.length === 0
+      ? "aucune"
+      : r.sources.map(({ source, a }) => `${source} à ${a} min`).join(", ");
+  return [
+    `Réseau : ${r.seances} séance(s), ${departsEnMots(r.departs, r.avantPremierDepart)} ; ${r.presence} min devant le réseau sur ${r.duree} min`,
+    `Sources reliées : ${sources} · routes et raccourcis : ${r.routes} · élargies : ${r.elargissements} · vannes réglées : ${r.vannes} · regards : ${r.regards}`,
+    `Goulots défaits avant le signal : ${r.avantSignal} · nommés par le carnet : ${r.signaux}${r.premierSignal === null ? "" : `, le premier à ${r.premierSignal} min`}`,
+    `Citerne : ${r.citerne === null ? "pas trouvée" : `trouvée à ${r.citerne} min${r.citernePleine === null ? "" : `, pleine à ${r.citernePleine} min`}`}` +
+      ` · seuil : ${r.seuil === null ? "non atteint" : `à ${r.seuil} min`} · aide ouverte ${r.aide} fois` +
+      ` · « creuser » : ${r.resistances} clic(s) avant le seuil, après : ${ouiNon(r.creuse)}`,
+  ];
+}
 
 /** Les lignes de la dette : ce que le journal en dit, pour la fiche du testeur (strate-6-recette.md, § 8). */
 function resumerDette(d: AnalyseDette): string[] {
@@ -378,10 +485,14 @@ function resumerLit(l: AnalyseLit): string[] {
 
 /**
  * Un journal de recette commence dans une strate profonde, par un lien de départ : la surface et les
- * caves n'y sont pas, et la dette ou le lit y sont.
+ * caves n'y sont pas, et le réseau, la dette ou le lit y sont.
  */
 export function estRecette(a: AnalyseSession): boolean {
-  return a.surface.seuil === null && !a.caves && (a.dette !== null || a.lit !== null);
+  return (
+    a.surface.seuil === null &&
+    !a.caves &&
+    (a.reseau !== null || a.dette !== null || a.lit !== null)
+  );
 }
 
 /** Les lignes « Depuis le journal » de la fiche d'observation (docs/playtest-mvp.md, § 8). */
@@ -390,6 +501,7 @@ export function resumer(a: AnalyseSession): string[] {
   if (estRecette(a)) {
     return [
       ...lignes,
+      ...(a.reseau ? resumerReseau(a.reseau) : []),
       ...(a.dette ? resumerDette(a.dette) : []),
       ...(a.lit ? resumerLit(a.lit) : []),
     ];
@@ -456,6 +568,56 @@ export function tableau(analyses: AnalyseSession[]): string {
     a.caves ? minutes(a.caves.premierBilan) : "—",
     `${a.surface.aide} / ${a.caves ? a.caves.aide : "—"}`,
   ]);
+  return [
+    `| ${entetes.join(" | ")} |`,
+    `|${entetes.map(() => "---").join("|")}|`,
+    ...lignes.map((l) => `| ${l.join(" | ")} |`),
+  ].join("\n");
+}
+
+/** Une ligne par testeur du réseau, en Markdown : pour le compte rendu de sa recette (strate-4-recette.md, § 10). */
+export function tableauReseau(analyses: AnalyseSession[]): string {
+  const entetes = [
+    "Testeur",
+    "Séances",
+    "Départs",
+    "Présence",
+    "Durée",
+    "Sources",
+    "Source 6",
+    "Routes",
+    "Élargies",
+    "Vannes",
+    "Avant le signal",
+    "Signaux",
+    "Citerne",
+    "Seuil",
+    "Aide",
+  ];
+  const lignes = analyses.flatMap((a) => {
+    const r = a.reseau;
+    if (!r) return [];
+    const sixieme = r.sources.find((s) => s.source === 6);
+    return [
+      [
+        a.testeur,
+        String(r.seances),
+        String(r.departs.length),
+        `${r.presence} min`,
+        `${r.duree} min`,
+        String(r.sources.length),
+        sixieme === undefined ? "—" : `${sixieme.a} min`,
+        String(r.routes),
+        String(r.elargissements),
+        String(r.vannes),
+        String(r.avantSignal),
+        String(r.signaux),
+        r.citerne === null ? "—" : `${r.citerne} min`,
+        r.seuil === null ? "—" : `${r.seuil} min`,
+        String(r.aide),
+      ],
+    ];
+  });
   return [
     `| ${entetes.join(" | ")} |`,
     `|${entetes.map(() => "---").join("|")}|`,

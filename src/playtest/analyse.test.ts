@@ -1,8 +1,16 @@
-// L'analyse d'un journal : la surface, la fouille et les caves, puis la dette et le lit de leurs
-// recettes (#113, #120), sur des journaux écrits à la main.
+// L'analyse d'un journal : la surface, la fouille et les caves, puis le réseau, la dette et le lit de
+// leurs recettes (#111, #113, #120), sur des journaux écrits à la main.
 // Les gestes sont vérifiés sur les joueurs automatiques dans tests/journal-joueurs.test.ts.
 import { describe, expect, it } from "vitest";
-import { analyser, estRecette, resumer, tableau, tableauDette, tableauLit } from "./analyse";
+import {
+  analyser,
+  estRecette,
+  resumer,
+  tableau,
+  tableauDette,
+  tableauLit,
+  tableauReseau,
+} from "./analyse";
 import {
   FORMAT_JOURNAL,
   type DonneesJournal,
@@ -184,6 +192,158 @@ describe("l'analyse d'un journal", () => {
     const surface = journal([[0, 1, 0, { type: "debut", rechargement: false }]]);
     expect(analyser(surface).caves).toBeNull();
     expect(resumer(analyser(surface)).at(-1)).toBe("Caves : pas atteintes.");
+  });
+});
+
+describe("le réseau, pour sa recette", () => {
+  const MIN = 60_000;
+  /** Le relevé du réseau : les sources reliées, et les goulots défaits avant le signal. */
+  const reseau = (sources: number, avantSignal: number) => ({
+    caisse: 40,
+    recoit: 12,
+    recu: 900,
+    perdu: 0,
+    sources,
+    conduites: sources + 2,
+    goulots: 0,
+    tenue: 0,
+    avantSignal,
+  });
+  const relier = (trace: number) => ({ type: "relier", trace });
+  const elargir = { type: "elargir", trace: 1 };
+  const vanne = { type: "vanne", trace: 9, ouverture: 0.5 };
+  const reliee = (j: number, source: number): [number, NumeroStrate, number, DonneesJournal] => [
+    j * 1000,
+    4,
+    j,
+    { type: "trace", cle: "source.reliee", valeurs: { source } },
+  ];
+  // Une partie de recette : la source 2 reliée, un regard, un « creuser » qui bute ; le raccourci 5 et
+  // la source 3 ; un goulot que le carnet nomme, élargi ; un départ d'une heure ; la route 6 et les
+  // trois dernières sources, un goulot défait avant le signal, la vanne, la citerne ; le seuil, puis
+  // « creuser » qui dit qu'il n'y a pas de suite. La source 1 est reliée dès l'arrivée.
+  const PARTIE_RESEAU = journal([
+    [0, 4, 0, { type: "debut", rechargement: false }],
+    [20_000, 4, 20, { type: "action", action: relier(3), n: 1, releve: reseau(1, 0) }],
+    reliee(20, 2),
+    [30_000, 4, 30, { type: "action", action: { type: "regarder" }, n: 1, releve: reseau(1, 0) }],
+    [40_000, 4, 40, { type: "creuser", reponse: "resiste" }],
+    [3 * MIN, 4, 180, { type: "action", action: relier(5), n: 1, releve: reseau(2, 0) }],
+    [3 * MIN, 4, 180, { type: "trace", cle: "conduite.posee", valeurs: { conduite: 5 } }],
+    [4 * MIN, 4, 240, { type: "action", action: relier(4), n: 1, releve: reseau(2, 0) }],
+    reliee(240, 3),
+    [12 * MIN, 4, 720, { type: "trace", cle: "goulot.signale", valeurs: { noeud: 1 } }],
+    [13 * MIN, 4, 780, { type: "action", action: elargir, n: 2, releve: reseau(2, 0) }],
+    [14 * MIN, 4, 840, { type: "aide" }],
+    // Il part après 20 minutes, revient une heure plus tard.
+    [80 * MIN, 4, 80 * 60, { type: "debut", rechargement: true }],
+    [
+      80 * MIN,
+      4,
+      80 * 60,
+      {
+        type: "absence",
+        duree: 60 * 60,
+        comptee: 60 * 60,
+        politique: "propre",
+        releve: reseau(2, 0),
+      },
+    ],
+    [85 * MIN, 4, 85 * 60, { type: "trace", cle: "conduite.posee", valeurs: { conduite: 6 } }],
+    reliee(90 * 60, 4),
+    [95 * MIN, 4, 95 * 60, { type: "trace", cle: "citerne.trouvee" }],
+    reliee(100 * 60, 5),
+    [105 * MIN, 4, 105 * 60, { type: "action", action: vanne, n: 3, releve: reseau(5, 1) }],
+    reliee(110 * 60, 6),
+    [120 * MIN, 4, 120 * 60, { type: "trace", cle: "citerne.pleine" }],
+    [140 * MIN, 4, 140 * 60, { type: "releve", releve: reseau(6, 1) }],
+    [150 * MIN, 4, 150 * 60, { type: "seuil" }],
+    [151 * MIN, 4, 151 * 60, { type: "creuser", reponse: "pas-de-suite" }],
+  ]);
+  const a = analyser(PARTIE_RESEAU);
+
+  it("compte les séances, les départs et la présence devant le réseau", () => {
+    expect(a.reseau).toMatchObject({
+      seances: 2,
+      departs: [60],
+      avantPremierDepart: 20,
+      // 151 minutes du réseau, moins une heure d'absence.
+      presence: 91,
+      duree: 151,
+    });
+  });
+
+  it("dit quand chaque source est reliée, et compte les routes, les élargissements, les vannes, les regards", () => {
+    expect(a.reseau).toMatchObject({
+      sources: [
+        { source: 2, a: 0.3 },
+        { source: 3, a: 4 },
+        { source: 4, a: 90 },
+        { source: 5, a: 100 },
+        { source: 6, a: 110 },
+      ],
+      routes: 2,
+      elargissements: 2,
+      vannes: 3,
+      regards: 1,
+    });
+  });
+
+  it("distingue les goulots défaits avant le signal de ceux que le carnet a nommés", () => {
+    expect(a.reseau).toMatchObject({ avantSignal: 1, signaux: 1, premierSignal: 12 });
+  });
+
+  it("dit la citerne, le seuil, l'aide, et « creuser » avant et après le seuil", () => {
+    expect(a.reseau).toMatchObject({
+      citerne: 95,
+      citernePleine: 120,
+      seuil: 150,
+      aide: 1,
+      resistances: 1,
+      creuse: true,
+    });
+    const court = analyser(
+      journal([
+        [0, 4, 0, { type: "debut", rechargement: false }],
+        [5_000, 4, 5, { type: "releve", releve: reseau(0, 0) }],
+      ]),
+    );
+    expect(court.reseau).toMatchObject({
+      sources: [],
+      avantSignal: 0,
+      signaux: 0,
+      premierSignal: null,
+      citerne: null,
+      citernePleine: null,
+      seuil: null,
+      creuse: false,
+    });
+  });
+
+  it("résume pour la fiche du testeur, sans la surface ni les caves, et fait un tableau", () => {
+    expect(estRecette(a)).toBe(true);
+    expect(a.dette).toBeNull();
+    expect(resumer(a)).toEqual([
+      "Testeur T1 · Strates 0.0.0 · abc1234",
+      "Réseau : 2 séance(s), 1 départ(s) (60 min), le premier après 20 min ; 91 min devant le réseau sur 151 min",
+      "Sources reliées : 2 à 0.3 min, 3 à 4 min, 4 à 90 min, 5 à 100 min, 6 à 110 min · routes et raccourcis : 2 · élargies : 2 · vannes réglées : 3 · regards : 1",
+      "Goulots défaits avant le signal : 1 · nommés par le carnet : 1, le premier à 12 min",
+      "Citerne : trouvée à 95 min, pleine à 120 min · seuil : à 150 min · aide ouverte 1 fois · « creuser » : 1 clic(s) avant le seuil, après : oui",
+    ]);
+    const lignes = tableauReseau([
+      a,
+      analyser(journal([[0, 1, 0, { type: "debut", rechargement: false }]])),
+    ]).split("\n");
+    // Le journal sans réseau n'a pas de ligne.
+    expect(lignes).toHaveLength(3);
+    expect(lignes[2]).toBe(
+      "| T1 | 2 | 1 | 91 min | 151 min | 5 | 110 min | 2 | 2 | 3 | 1 | 1 | 95 min | 150 min | 1 |",
+    );
+  });
+
+  it("n'existe pas dans un journal qui n'atteint pas le réseau", () => {
+    const surface = analyser(journal([[0, 1, 0, { type: "debut", rechargement: false }]]));
+    expect(surface.reseau).toBeNull();
   });
 });
 
