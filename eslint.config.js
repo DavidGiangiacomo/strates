@@ -39,7 +39,7 @@ const navigateurEtTempsReel = [
 }));
 
 export default defineConfig(
-  { ignores: ["dist/", "coverage/", "node_modules/"] },
+  { ignores: ["dist/", "dist-jouet/", "coverage/", "node_modules/"] },
   js.configs.recommended,
   ts.configs.recommended,
   svelte.configs.recommended,

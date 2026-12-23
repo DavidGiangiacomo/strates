@@ -131,6 +131,11 @@ class LectureSimulee extends SourceSimulee {
 }
 class OscillateurSimule extends SourceSimulee {
   type = "sine";
+  onde: { sinus: Float32Array } | null = null;
+  setPeriodicWave(onde: { sinus: Float32Array }) {
+    this.type = "custom";
+    this.onde = onde;
+  }
   frequency = new ParamSimule(440);
 }
 
@@ -158,6 +163,7 @@ class ContexteSimule {
   createDynamicsCompressor = () => new LimiteurSimule(this, "limiteur");
   createBufferSource = () => new LectureSimulee(this, "lecture");
   createOscillator = () => new OscillateurSimule(this, "oscillateur");
+  createPeriodicWave = (_cosinus: Float32Array, sinus: Float32Array) => ({ sinus });
   createBuffer = (canaux: number, longueur: number, frequence: number) =>
     new TamponSimule(canaux, longueur, frequence);
 
@@ -728,6 +734,20 @@ describe("les voix", () => {
     ]);
     // L'onde passe par chaque formant, et aussi tout droit.
     expect(oscillateur!.sorties).toHaveLength(4);
+  });
+
+  it("jouent une flûte : six harmoniques qui décroissent, sans formant ni dent de scie", () => {
+    const { banque, contexte } = moteurOuvert();
+    banque.voix("p1", { frequence: 220, volume: 0.5, timbre: "flute" });
+    const [oscillateur] = contexte.de(OscillateurSimule);
+    const harmoniques = [...oscillateur!.onde!.sinus].slice(1);
+    expect(harmoniques).toHaveLength(6);
+    expect(harmoniques).toEqual([...harmoniques].sort((a, b) => b - a));
+    expect(contexte.de(FiltreSimule)).toHaveLength(0);
+    // −12 dB efficaces à volume 1, comme les voyelles.
+    const { gain } = oscillateur!.sorties[0] as GainSimule;
+    const efficace = gain.value * Math.sqrt(harmoniques.reduce((e, a) => e + a * a, 0) / 2);
+    expect(20 * Math.log10(efficace)).toBeCloseTo(-12, 0);
   });
 
   it("respirent : une houle lente module leur volume", () => {

@@ -1,0 +1,313 @@
+<script lang="ts">
+  // Le chœur (docs/strates/strate-5.md, § 3 et § 6), avec une interface sobre, en attendant sa
+  // direction artistique (#86). La nef occupe l'écran : une barre par pupitre, qu'on vise puis qu'on
+  // affine. Au pied de chacune, la jauge de son prochain rang. Au porche, à droite, ou sous la nef sur
+  // un écran étroit : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Aucun
+  // nombre, nulle part, pas même pour un lecteur d'écran.
+  import { onMount } from "svelte";
+  import type { ProprietesVue } from "../../../noyau/logique/types";
+  import {
+    accord,
+    foule,
+    peutEcouter,
+    prixDe,
+    reperes,
+    type ActionChoeur,
+    type EtatChoeur,
+  } from "../logique";
+  import { LUEUR, PUPITRES } from "../logique/regles";
+  import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
+  import Nef from "./Nef.svelte";
+  import { VARIABLES, VITRAUX } from "./theme";
+
+  let { etat, agir, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
+
+  // Pendant la remontée, la nef se montre, et rien ne s'y fait.
+  const actif = $derived(mode === "jeu");
+  let choisie = $state<number | null>(1);
+  let tiree = $state<number | null>(null);
+
+  /**
+   * Les hauteurs que le joueur vient de donner, et que la strate n'a pas encore reçues : une action
+   * s'applique au tick suivant. Sans elles, la barre lâchée ferait un pas en arrière, et deux crans
+   * dans la même image n'en feraient qu'un.
+   */
+  let posees = $state<Record<number, number>>({});
+  $effect(() => {
+    void etat.temps;
+    posees = {};
+  });
+  const barres = $derived(
+    etat.pupitres.map((p, id) => ({
+      id,
+      hauteur: posees[id] ?? p.hauteur,
+      rangs: p.rangs,
+      ecoute: p.ecoute,
+    })),
+  );
+  const hauteurs = $derived(barres.map((b) => b.hauteur));
+  const ensemble = $derived(accord(etat));
+
+  function regler(pupitre: number, hauteur: number, geste: "lacher" | "cran" | "tirer"): void {
+    if (!actif || geste === "tirer") return;
+    posees[pupitre] = hauteur;
+    agir({ type: "regler", pupitre, hauteur, geste });
+    ecouter(pupitre, DUREES_ECOUTE.geste);
+  }
+
+  // ——— Placer : une jauge par geste, pleine quand assez de Voix attendent
+
+  type Placer = Exclude<ActionChoeur, { type: "regler" }>;
+  interface Jauge {
+    action: Placer;
+    /** De 0 à 1. */
+    plein: number;
+    /** Elle ne concerne qu'un pupitre : sa couleur le dit. */
+    pupitre?: number;
+  }
+
+  function jauge(action: Placer, pupitre?: number): Jauge | null {
+    const prix = prixDe(etat, action);
+    return prix === null ? null : { action, plein: Math.min(1, etat.attente / prix), pupitre };
+  }
+
+  /** L'écoute va au pupitre choisi ; sinon, au plus large de ceux qui ne s'écoutent pas. */
+  const aEcouter = $derived.by(() => {
+    if (choisie !== null && peutEcouter(etat, choisie)) return choisie;
+    return etat.pupitres.reduce<number | null>((m, p, i) => {
+      if (!peutEcouter(etat, i)) return m;
+      return m === null || p.rangs > etat.pupitres[m]!.rangs ? i : m;
+    }, null);
+  });
+  const porche = $derived(
+    [
+      jauge({ type: "pupitre" }),
+      aEcouter === null ? null : jauge({ type: "ecoute", pupitre: aEcouter }, aEcouter),
+      jauge({ type: "orgue" }),
+    ].filter((j) => j !== null),
+  );
+
+  function placer(j: Jauge): void {
+    if (!actif || j.plein < 1) return;
+    agir(j.action);
+    if (j.action.type === "rang" && j.action.pupitre > 0) {
+      choisie = j.action.pupitre;
+      ecouter(j.action.pupitre, DUREES_ECOUTE.arrivee);
+    }
+  }
+
+  // Un pupitre entre : c'est lui qu'on règle, et qu'on entend.
+  // svelte-ignore state_referenced_locally
+  let presents = etat.pupitres.length;
+  $effect(() => {
+    const n = etat.pupitres.length;
+    if (n > presents) {
+      choisie = n - 1;
+      ecouter(n - 1, DUREES_ECOUTE.arrivee);
+    }
+    presents = n;
+  });
+
+  // ——— Le son : on entend ce qu'on règle, et l'accord quand il se pose (§ 6)
+
+  let ecoute = $state<Ecoute>({ genre: "repos" });
+  let reste = 0;
+  function ecouter(barre: number | null, duree: number): void {
+    ecoute = barre === null ? { genre: "ensemble" } : { genre: "reglage", barre };
+    reste = duree;
+  }
+
+  /** Du point d'orgue au seuil, tant que l'accord tient, tout le chœur chante : cela s'écoute. */
+  const tenue = $derived(foule(etat) && ensemble.plein);
+  const plein = $derived(ensemble.plein);
+  // À l'arrivée dans la nef, un accord déjà plein ne s'annonce pas.
+  // svelte-ignore state_referenced_locally
+  let pleinAvant = ensemble.plein;
+  $effect(() => {
+    if (plein && !pleinAvant) ecouter(null, DUREES_ECOUTE.ensemble);
+    pleinAvant = plein;
+  });
+
+  $effect(() => {
+    const qui: Ecoute = !actif ? { genre: "repos" } : tenue ? { genre: "ensemble" } : ecoute;
+    chant(hauteurs, qui, { tiree }).forEach((voix, i) => son.voix(`pupitre-${i}`, voix));
+  });
+
+  // svelte-ignore state_referenced_locally
+  let justes = notesJustes(hauteurs).map(({ cle }) => cle);
+  $effect(() => {
+    const ici = notesJustes(hauteurs, tiree);
+    if (actif) for (const { cle, note } of ici) if (!justes.includes(cle)) son.note(note);
+    justes = ici.map(({ cle }) => cle);
+  });
+
+  onMount(() => {
+    // Une barre qu'on vient de régler s'éteint d'elle-même : deux heures de notes tenues fatiguent.
+    const pas = 0.1;
+    const horloge = setInterval(() => {
+      if (reste <= 0) return;
+      reste -= pas;
+      if (reste <= 0) ecoute = { genre: "repos" };
+    }, 1000 * pas);
+    return () => clearInterval(horloge);
+  });
+
+  const noms = $derived(etat.pupitres.map((_, i) => o(`pupitre.${i}`)));
+  const mots = $derived({
+    haut: o("regler.haut"),
+    bas: o("regler.bas"),
+    juste: o("etat.juste"),
+    presque: o("etat.presque"),
+    faux: o("etat.faux"),
+    seul: o("etat.seul"),
+    tiree: o("etat.tiree"),
+  });
+  const etiquette = (j: Jauge) =>
+    [
+      o(`geste.${j.action.type}`),
+      ...(j.pupitre === undefined ? [] : [noms[j.pupitre]!]),
+      o(j.plein < 1 ? "jauge.monte" : "jauge.pleine"),
+    ].join(", ");
+</script>
+
+{#snippet bouton(j: Jauge)}
+  <button
+    type="button"
+    class="jauge"
+    class:pleine={j.plein >= 1}
+    data-geste={j.action.type}
+    data-pupitre={j.pupitre}
+    aria-label={etiquette(j)}
+    aria-disabled={!actif || j.plein < 1}
+    style:--part={j.plein}
+    style:--teinte={j.pupitre === undefined ? "var(--or)" : VITRAUX[j.pupitre]}
+    onclick={() => placer(j)}
+  >
+    {#if j.action.type === "rang"}
+      <!-- Une barre qui s'élargit. -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"
+        ><path d="M12 5V19M8 8L4 12L8 16M16 8L20 12L16 16" /></svg
+      >
+    {:else}
+      <span>{o(`geste.${j.action.type}`)}</span>
+    {/if}
+  </button>
+{/snippet}
+
+{#snippet pied(i: number)}
+  {@const j = jauge({ type: "rang", pupitre: i }, i)}
+  {#if j}{@render bouton(j)}{/if}
+{/snippet}
+
+<section class="choeur" style={VARIABLES} aria-label={o("nef")}>
+  <div class="nef">
+    <Nef
+      {barres}
+      bind:choisie
+      bind:tiree
+      reperes={reperes(etat)}
+      lueur={(etat.lueur / LUEUR) * (etat.orgue ? 1 : 0.85)}
+      fige={actif ? [] : barres.map((b) => b.id)}
+      affiner={actif}
+      travees={PUPITRES}
+      {noms}
+      {mots}
+      {pied}
+      {regler}
+    />
+  </div>
+  <div class="porche" class:foule={foule(etat)} role="group" aria-label={o("porche")}>
+    {#each porche as j (j.action.type)}{@render bouton(j)}{/each}
+  </div>
+</section>
+
+<style>
+  .choeur {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    /* La page du noyau a douze pixels de marge en haut et en bas. */
+    height: calc(100vh / var(--zoom, 1) - 24px);
+    min-height: 420px;
+    background: var(--pierre);
+    color: var(--craie);
+    font-family: var(--police);
+  }
+  .nef {
+    min-width: 0;
+    min-height: 0;
+  }
+  .porche {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px;
+    background: var(--joint);
+  }
+  .jauge {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px;
+    border: 1px solid var(--craie-pale);
+    border-radius: 6px;
+    background: var(--pierre);
+    color: var(--craie);
+    font: 1rem/1.2 var(--police);
+    cursor: default;
+  }
+  /* La jauge se remplit de gauche à droite, dans la couleur du pupitre. */
+  .jauge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--teinte);
+    opacity: 0.42;
+    transform: scaleX(var(--part));
+    transform-origin: left;
+  }
+  .jauge.pleine {
+    border-color: var(--or);
+    box-shadow: inset 0 0 0 1px var(--or);
+    cursor: pointer;
+  }
+  .jauge:focus-visible {
+    outline: 2px solid var(--craie);
+    outline-offset: 2px;
+  }
+  .jauge > * {
+    position: relative;
+  }
+  .jauge svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: auto;
+  }
+  .jauge path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.6;
+  }
+  .jauge.pleine path {
+    opacity: 1;
+  }
+  .porche .jauge {
+    min-height: 56px;
+  }
+  @media (max-width: 700px) {
+    .choeur {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .porche {
+      flex-direction: row;
+      gap: 8px;
+      padding: 8px;
+    }
+  }
+</style>

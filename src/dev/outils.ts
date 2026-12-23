@@ -5,9 +5,11 @@ import { ecrireSauvegarde, lireSauvegarde } from "../noyau/logique/sauvegarde";
 import type { EntreeJournal, NumeroStrate } from "../noyau/logique/types";
 import { logique as logiqueAtelier } from "../strates/s3-atelier/logique";
 import { logique as logiqueReseau } from "../strates/s4-reseau/logique";
+import { logique as logiqueChoeur } from "../strates/s5-choeur/logique";
 import { logique as logiqueDette } from "../strates/s6-dette/logique";
 import { atelierDernierePiece } from "./atelier";
 import { detteDernierePromesse } from "./dette";
+import { choeurAvantLePointDOrgue as choeurPointDOrgue } from "./orgue";
 import { reseauAvantLaDerniereSource as reseauDerniereSource } from "./reseau";
 
 /** Une copie indépendante de l'état, passée par le format de sauvegarde : exactement ce qui s'écrirait. */
@@ -52,6 +54,17 @@ export function atelierAvantLeSeuil(etat: EtatNoyau): EtatNoyau {
 export function reseauAvantLaDerniereSource(etat: EtatNoyau): EtatNoyau {
   sauterA(etat, 4);
   etat.strates[4] = { version: logiqueReseau.versionEtat, etat: reseauDerniereSource() };
+  return etat;
+}
+
+/**
+ * Saute au chœur avant le point d'orgue (modifie `etat`) : les huit pupitres accordés, et de quoi le
+ * payer dans quelques secondes. La foule et le seuil se jouent en deux minutes, au lieu de deux heures
+ * et quart de jeu.
+ */
+export function choeurAvantLePointDOrgue(etat: EtatNoyau): EtatNoyau {
+  sauterA(etat, 5);
+  etat.strates[5] = { version: logiqueChoeur.versionEtat, etat: choeurPointDOrgue() };
   return etat;
 }
 

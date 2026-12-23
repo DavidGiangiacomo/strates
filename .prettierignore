@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-jouet/
 coverage/
 package-lock.json
 # Documents rédigés à la main : Prettier ne les reformate pas.

@@ -49,7 +49,7 @@ const FREQUENCE_MAX = 96000;
 
 /** Un formant : sa fréquence et sa largeur de bande, en hertz, et son gain, en décibels. */
 type Formant = readonly [frequence: number, largeur: number, gain: number];
-type Voyelle = Exclude<Timbre, "sinus" | "triangle">;
+type Voyelle = Exclude<Timbre, "flute" | "sinus" | "triangle">;
 
 /**
  * Les voyelles : trois formants sur une onde en dents de scie (table « ténor » de Csound, largeurs
@@ -100,6 +100,11 @@ const VOYELLES: Readonly<Record<Voyelle, { formants: readonly Formant[]; gain: n
   },
 };
 const BRUT = 0.25;
+/**
+ * La flûte : une voix tenue, faite de six harmoniques qui décroissent, sans rien au-dessus. Une dent
+ * de scie passée dans des formants sonne du nez sur un petit haut-parleur, qui en perd le grave.
+ */
+const FLUTE = { harmoniques: [1, 0.42, 0.24, 0.13, 0.08, 0.05], gain: 0.315 } as const;
 /** Les ondes simples, au même volume moyen que les voyelles. */
 const ONDES: Readonly<Record<"sinus" | "triangle", { type: OscillatorType; gain: number }>> = {
   sinus: { type: "sine", gain: 0.35 },
@@ -954,6 +959,18 @@ function creerTimbre(
   oscillateur.frequency.value = frequence;
   const sortie = contexte.createGain();
   const noeuds: AudioNode[] = [oscillateur, sortie];
+  if (timbre === "flute") {
+    const { harmoniques, gain } = FLUTE;
+    const sinus = Float32Array.from([0, ...harmoniques]);
+    oscillateur.setPeriodicWave(
+      contexte.createPeriodicWave(new Float32Array(sinus.length), sinus, {
+        disableNormalization: true,
+      }),
+    );
+    sortie.gain.value = gain;
+    oscillateur.connect(sortie);
+    return { oscillateur, sortie, noeuds };
+  }
   const voyelle = timbre && Object.hasOwn(VOYELLES, timbre) ? VOYELLES[timbre as Voyelle] : null;
   if (!voyelle) {
     const onde = timbre === "triangle" ? ONDES.triangle : ONDES.sinus;
