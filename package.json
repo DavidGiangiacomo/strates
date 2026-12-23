@@ -19,7 +19,8 @@
     "sauvegardes": "vitest run tests/sauvegardes-nommees.test.ts --update",
     "mesures": "vitest run tests/equilibrage-surface.test.ts tests/equilibrage-caves.test.ts tests/equilibrage-atelier.test.ts tests/equilibrage-reseau.test.ts tests/equilibrage-dette.test.ts tests/equilibrage-lit.test.ts --update",
     "analyse": "node src/playtest/analyser.mjs",
-    "simuler": "node sim/simuler.mjs"
+    "simuler": "node sim/simuler.mjs",
+    "jouet": "vite build --config src/dev/choeur/vite.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
