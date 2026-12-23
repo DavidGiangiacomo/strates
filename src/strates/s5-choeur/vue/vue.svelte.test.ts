@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// La vue minimale du chœur (fiche, § 3 et § 6) : les barres qu'on règle, les jauges, le porche, et ce
+// La vue du chœur (fiche, § 3 et § 6) : les barres qu'on règle, les jauges, le porche, et ce
 // qu'on entend. Aucun nombre n'y paraît.
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,11 +12,14 @@ import type {
   SonStrate,
 } from "../../../noyau/logique/types";
 import { effetsActifs, valeurPourPoints } from "../../../noyau/logique/artefacts";
+import { CATALOGUE } from "../../../noyau/logique/catalogue";
 import { logique, type ActionChoeur, type EtatChoeur } from "../logique";
 import { deplacer } from "../logique/accords";
 import { creerPupitre, etatInitial } from "../logique/etat";
 import { LUEUR } from "../logique/regles";
 import { DUREES_ECOUTE } from "./chant";
+import { FLAMMES, PRESSE } from "./flammes";
+import { DESSINS, roleDe } from "./objets";
 import Valeur from "./Valeur.svelte";
 import Vue from "./Vue.svelte";
 
@@ -218,10 +221,11 @@ describe("la voûte", () => {
     appliquer();
     avancer(LUEUR - 1);
     expect(clef()?.classList.contains("fermee")).toBe(false);
-    expect([voutes(), dit.textContent]).toEqual([0, ""]);
+    // L'accord plein se dit aussi à qui ne voit pas la lueur.
+    expect([voutes(), dit.textContent!.trim()]).toEqual([0, strate.textes["etat.plein"]]);
     avancer(1);
     expect(clef()?.classList.contains("fermee")).toBe(true);
-    expect([voutes(), dit.textContent]).toEqual([8, strate.textes["etat.voute"]]);
+    expect([voutes(), dit.textContent!.trim()]).toEqual([8, strate.textes["etat.voute"]]);
     cliquer(jauges("rang")[3]!);
     appliquer();
     avancer(1);
@@ -329,6 +333,70 @@ describe("les Voix venues, à l'écran de fouille", () => {
   });
 });
 
+describe("au clavier (fiche, § 6)", () => {
+  it("va d'une barre à l'autre à gauche et à droite, sans passer par le bourdon ni sortir de la nef", () => {
+    const { actions } = monter(accorde(3));
+    barre(1).focus();
+    touche(barre(1), "ArrowRight");
+    expect(document.activeElement).toBe(barre(2));
+    touche(barre(2), "ArrowRight");
+    expect(document.activeElement).toBe(barre(2));
+    touche(barre(2), "ArrowLeft");
+    touche(barre(1), "ArrowLeft");
+    expect(document.activeElement).toBe(barre(1));
+    expect(actions).toEqual([]);
+  });
+
+  it("monte et descend d'un demi-ton avec Page haut et Page bas", () => {
+    const { actions } = monter(accorde(3));
+    touche(barre(1), "PageUp");
+    touche(barre(2), "PageDown");
+    const [un, deux] = actions as Extract<ActionChoeur, { type: "regler" }>[];
+    expect(un!.hauteur).toBeCloseTo(deplacer(1.5, 100));
+    expect(deux!.hauteur).toBeCloseTo(deplacer(2, -100));
+  });
+
+  it("élargit le pupitre avec Entrée, si sa jauge est pleine", () => {
+    const { etat, actions, avancer } = monter(accorde(3));
+    touche(barre(2), "Enter");
+    expect(actions.splice(0)).toEqual([{ type: "rang", pupitre: 2 }]);
+    etat.attente = 0;
+    avancer(0);
+    touche(barre(2), "Enter");
+    expect(actions).toEqual([]);
+  });
+});
+
+describe("le porche (fiche, § 6)", () => {
+  const la = () => document.querySelectorAll(".porte .la").length;
+
+  it("a une flamme pour qui attend, et davantage quand il en vient, sans un mot", () => {
+    const { etat, avancer } = monter((e) => {
+      accorde(3)(e);
+      e.attente = 0;
+    });
+    expect(la()).toBe(0);
+    etat.attente = 1;
+    avancer(0);
+    const peu = la();
+    expect(peu).toBeGreaterThan(0);
+    etat.attente = 1e12;
+    avancer(0);
+    expect(la()).toBeGreaterThan(peu);
+    const porte = document.querySelector(".porte")!;
+    expect([porte.textContent!.trim(), porte.getAttribute("aria-hidden")]).toEqual(["", "true"]);
+  });
+
+  it("se remplit du point d'orgue au seuil, même si l'on vient de tout dépenser", () => {
+    const { etat, appliquer, avancer } = monter(accorde(8));
+    cliquer(jauges("orgue")[0]!);
+    appliquer();
+    etat.attente = 0;
+    avancer(0);
+    expect(la()).toBe(Math.ceil(FLAMMES * PRESSE));
+  });
+});
+
 describe("les objets d'en haut, au pied du bourdon (fiche, § 8)", () => {
   const poses = () => [...document.querySelectorAll<HTMLElement>(".pavement li")];
   const agissent = () =>
@@ -356,6 +424,13 @@ describe("les objets d'en haut, au pied du bourdon (fiche, § 8)", () => {
     expect(document.querySelector(".pavement")!.textContent!.trim()).toBe("");
     // C'est l'inventaire du noyau qui les nomme, et lui seul : les lecteurs d'écran le lisent là.
     expect(document.querySelector(".pavement")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("ont chacun leur dessin, qui montre la chose et non son effet", () => {
+    const recus = CATALOGUE.filter((a) => a.origine === 3 || a.origine === 4).map((a) => a.id);
+    expect(Object.keys(DESSINS).sort()).toEqual([...recus].sort());
+    expect(new Set(Object.values(DESSINS)).size).toBe(recus.length);
+    expect(recus.every((id) => roleDe(id) !== null)).toBe(true);
   });
 
   it("s'éclairent quand ils agissent : le bourdon toujours, la tenue quand un pupitre glisse, le repère sur la barre choisie", () => {

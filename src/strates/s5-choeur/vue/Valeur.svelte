@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Les Voix venues, à l'écran de fouille (docs/strates/strate-5.md, § 9) : une barre dans un morceau de
-  // la nef, et à côté, en pointillé, celle qu'il faudrait pour un point de plus. Le mur y est bâti comme
+  // Les Voix venues, à l'écran de fouille (docs/strates/strate-5.md, § 9) : un vitrail doré dans un morceau
+  // de la nef, et à côté, en pointillé, celle qu'il faudrait pour un point de plus. Le mur y est bâti comme
   // dans la nef, en assises hautes comme la première barre : le rapport se lit à l'œil, sans un chiffre.
   import type { ProprietesValeur } from "../../../noyau/logique/types";
   import { textes } from "../textes.fr";
@@ -30,10 +30,17 @@
   <svg height={HAUTEUR} aria-hidden="true">
     {#each { length: assises }, k (k)}
       {@const y = SOL - (k + 1) * assise}
-      <path class="joint" d="M0 {y}H2000" />
       {#each { length: PIERRES }, m (m)}
-        <path class="joint fin" d="M{(m + (k % 2) / 2) * 64 + 14} {y}v{assise}" />
+        <rect
+          class="pierre"
+          x={(m - (k % 2) / 2) * 64 + 1}
+          {y}
+          width="62"
+          height={assise}
+          opacity={((k * 37 + m * 53) % 17) / 16}
+        />
       {/each}
+      <path class="joint" d="M0 {y}H2000" />
     {/each}
     <svg x="50%" overflow="visible">
       <rect
@@ -45,7 +52,26 @@
         rx="2"
       />
       {#if !visee}
-        <rect class="arete" x={-LARGE / 2} width={LARGE} y={SOL - haut} height="2.5" rx="1" />
+        <defs>
+          <pattern
+            id="plombs-valeur"
+            width="13"
+            height="19"
+            x={LARGE / 2}
+            y={SOL - haut}
+            patternUnits="userSpaceOnUse"
+          >
+            <path class="plomb" d="M0 9.5L6.5 0L13 9.5L6.5 19Z" />
+          </pattern>
+        </defs>
+        <rect
+          x={-LARGE / 2}
+          width={LARGE}
+          y={SOL - haut}
+          height={haut}
+          fill="url(#plombs-valeur)"
+        />
+        <rect class="arete" x={-LARGE / 2} width={LARGE} y={SOL - haut} height="3" rx="1" />
       {/if}
     </svg>
     <path class="dalle" d="M0 {SOL}H2000V{HAUTEUR}H0Z" />
@@ -54,7 +80,7 @@
 
 <style>
   div {
-    background: var(--pierre-claire);
+    background: var(--pierre);
   }
   svg {
     display: block;
@@ -65,9 +91,14 @@
     stroke: var(--joint-vif);
     stroke-width: 2;
   }
-  .joint.fin {
-    stroke: var(--joint);
-    stroke-width: 1.5;
+  .pierre {
+    fill: var(--pierre-claire);
+  }
+  .plomb {
+    fill: white;
+    fill-opacity: 0.12;
+    stroke: var(--plomb);
+    stroke-width: 1.8;
   }
   .venue {
     fill: var(--or);
@@ -77,7 +108,7 @@
   }
   /* Ce qu'il faudrait, et qui n'est pas là : le pointillé des esquisses. */
   .visee {
-    fill: var(--pierre);
+    fill: var(--nuit);
     fill-opacity: 0.55;
     stroke: var(--craie);
     stroke-width: 2;
@@ -90,6 +121,6 @@
     }
   }
   .dalle {
-    fill: var(--joint);
+    fill: var(--moulure);
   }
 </style>

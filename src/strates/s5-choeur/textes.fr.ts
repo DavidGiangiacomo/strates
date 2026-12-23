@@ -30,6 +30,7 @@ export const textes: Record<string, string> = {
   "etat.faux": "faux",
   "etat.seul": "loin",
   "etat.tiree": "en silence",
+  "etat.plein": "ensemble, juste",
   "etat.voute": "la voûte, fermée",
 
   // ——— Les nœuds du graphe

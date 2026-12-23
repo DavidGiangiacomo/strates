@@ -381,6 +381,43 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
 - **Ce qui la distingue** : pas un chiffre, presque pas un mot, et un écran qu'on peut jouer le son coupé.
 - **À l'écran de fouille** (§ 9) : deux barres, l'une pleine et l'autre en pointillé, devant un morceau du mur.
 
+### Dans le code ([#86](https://github.com/DavidGiangiacomo/strates/issues/86))
+
+*Choix tranchés sur images le 23 décembre 2026 : des vitraux pour les barres ; des flammes pour la foule au porche.*
+
+- **La palette** (`vue/theme.ts`) :
+  - la nuit au fond des baies, une pierre bleue à peine plus claire, et des moulures ;
+  - les joints du mur à plus de 3:1 sur la nuit comme sur la pierre : on doit pouvoir les suivre d'un bout à l'autre ;
+  - huit verres saturés, un par pupitre, qui lui donnent son nom : rouge pour le bourdon, puis bleu, vert, violet, orange, turquoise, rose et jaune ;
+  - l'or pour les arcs, la lueur, et ce qui est prêt. Les tests gardent les contrastes, l'écart entre les teintes, et vérifient qu'aucune autre strate n'est bleu nuit.
+- **La police** : des petites capitales gravées et espacées, Copperplate d'abord, sinon Futura ou Century Gothic. L'Optima de l'interface provisoire était déjà celle du lit.
+- **Les vitraux** : chaque barre est un verre serti de plomb, en losanges, sous une arête claire qui marque sa hauteur.
+  - **L'éclat est une lumière** : terne, le verre est presque éteint ; allumé, il a un cœur clair, un halo, et jette sa couleur sur le pavé.
+  - **Des losanges, et non des bandes** : un plomb horizontal se confondrait avec les joints du mur. Et chaque vitrail a son propre pas : compter les losanges ne donne pas le rapport.
+- **La nef** : une baie en arc brisé par pupitre. Celles qui attendent un pupitre restent murées de pierre sombre. La baie choisie a des moulures claires.
+- **La lueur est l'aube** : elle monte dans les baies où l'on chante, dorée au sol, plus pâle en haut.
+- **Les arcs** : un trait d'or sur un trait large et pâle, qui s'efface à mesure que la paire est pure. Un arc nouveau se tend d'un sommet à l'autre, et la voûte se ferme d'un trait, baie par baie.
+- **Le pavement** : des tablettes d'argile de largeurs inégales, jointes au mortier, dans l'ombre. Rien n'y est écrit, et aucune ne se distingue.
+- **Les objets** (`vue/objets.ts`) : dix dessins au trait, un par objet descendu. On reconnaît la chose (une loupe, un volant, une vanne), pas ce qu'elle fait.
+- **Le porche** (`vue/Porche.svelte`, `vue/flammes.ts`) : une porte ouverte sur la nuit, et des flammes.
+  - Une seule personne qui attend suffit à une flamme. Le porche est plein, à soixante-quatre, quand il y a assez de monde pour la jauge qui en demande le plus.
+  - On ne les compte pas : elles sont semées sans rang, plus serrées devant, et gardent leur place.
+  - Du point d'orgue au seuil, la foule se presse : le porche reste plein aux quatre cinquièmes au moins, même si l'on dépense.
+  - Sur un téléphone, c'est une frise au-dessus des jauges.
+- **Le mouvement** : une barre glisse, et s'élargit de même. Les flammes tremblent à peine. Rien n'est flouté : des dégradés suffisent.
+- **Le clavier** :
+  - haut et bas règlent d'un cran, de cinq avec la majuscule ;
+  - Page haut et Page bas montent et descendent d'un demi-ton, pour viser de loin ;
+  - gauche et droite passent à la barre voisine ;
+  - Entrée élargit le pupitre, si sa jauge est pleine.
+- **Les lecteurs d'écran** : chaque barre dit son état en un mot. L'accord plein s'annonce (« ensemble, juste »), puis la voûte (« la voûte, fermée »), sans un nombre.
+- **Moins de mouvement** : les hachures remplacent le battement, les flammes ne tremblent plus, et ni les arcs ni la voûte ne se tracent.
+- **À l'écran de fouille** : la barre des Voix venues est un vitrail doré, devant les pierres de la nef.
+- **Écarts à la fiche** :
+  - la police change, pour la raison dite plus haut ;
+  - la lueur monte dans les baies, et non sur tout le mur : l'or des arcs reste lisible, et les baies vides restent dans la nuit ;
+  - Page haut, Page bas, gauche, droite et Entrée ne sont pas dans la fiche. Sans eux, traverser la nef au clavier demandait des centaines de crans.
+
 ### Le son : ce qu'il demande au moteur
 
 Le moteur audio ([#46](https://github.com/DavidGiangiacomo/strates/issues/46) ; [architecture](../architecture.md), § 5) a déjà tout ce qu'il faut : des voix tenues de synthèse, aux timbres de voyelles, qui glissent et respirent (`son.voix`), des notes (`son.note`), et une banque d'effets calculés. **Seul le timbre des pupitres y est ajouté**, après le jouet. Le code est dans `src/strates/s5-choeur/vue/chant.ts`. [#100](https://github.com/DavidGiangiacomo/strates/issues/100) ajoutera la banque, et jugera le tout à l'oreille.
@@ -535,8 +572,8 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 ### Dans le code ([#87](https://github.com/DavidGiangiacomo/strates/issues/87))
 
 - **La logique** : `etat.objets` garde les objets qui agissent ici, relus à chaque tick. L'état passe en version 2. `REPERES_POSES` (`logique/regles.ts`) donne les repères de chacun ; ils s'ajoutent à ceux qu'on a tenus, sans se confondre avec eux. La strate nomme les cinq objets du réseau (`nommes()`).
-- **Sur le pavement** (`vue/objets.ts`) : sous la jauge du bourdon, là où les autres barres ont leurs deux boutons, chaque objet est un petit signe, un par effet : une barre large, deux mors, une encoche, un œil, une onde. Les signes sont provisoires, jusqu'à la direction artistique ([#86](https://github.com/DavidGiangiacomo/strates/issues/86)).
-- **Il s'éclaire quand il agit** : toujours pour le bourdon ; quand un pupitre glisse pour la tenue ; quand ses encoches se voient pour un repère. L'œil et l'onde restent éteints jusqu'à [#101](https://github.com/DavidGiangiacomo/strates/issues/101) et [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
+- **Sur le pavement** (`vue/objets.ts`) : sous la jauge du bourdon, là où les autres barres ont leurs deux boutons, chaque objet est dessiné tel qu'on l'a descendu ([#86](https://github.com/DavidGiangiacomo/strates/issues/86), § 6).
+- **Il s'éclaire quand il agit** : toujours pour le bourdon ; quand un pupitre glisse pour la tenue ; quand ses encoches se voient pour un repère. Les raccourcis et les objets étranges restent éteints jusqu'à [#101](https://github.com/DavidGiangiacomo/strates/issues/101) et [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
 - **Un lecteur d'écran** ne les lit pas là : l'inventaire du noyau les nomme et les décrit.
 - **La barre du bourdon** s'élargit du multiplicateur comme elle le ferait de rangs en plus.
 
@@ -657,7 +694,7 @@ Ce qui la fait tenir :
 5. **Détonner à chaque rang** : c'est le cœur de la strate, et c'est aussi ce qui peut lasser. Variantes à essayer : un glissement plus court quand le pupitre est large ; l'écoute plus tôt.
 6. **La marge à 20 cents** : plus facile à l'œil et au doigt, elle garde les mêmes accords, de 15 à 21 paires justes. Mais la comma (21,5 cents) y devient presque juste, et une leçon se perd. Le jouet n'a pas trouvé 15 cents trop fins ; à reprendre si la recette dit le contraire, ou si trop de joueurs s'arrêtent loin du rapport pur (§ 4).
 7. **La fatigue de l'oreille** (§ 6) : le silence au repos suffit-il sur deux heures ? À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)), et à faire entendre à la recette.
-8. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle peut dire en mots l'état de chaque paire (§ 11). Est-ce encore le même jeu ? À voir avec [#86](https://github.com/DavidGiangiacomo/strates/issues/86).
+8. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle se joue au clavier, et dit en mots l'état de chaque barre et de l'accord ([#86](https://github.com/DavidGiangiacomo/strates/issues/86), § 6). Est-ce encore le même jeu ? À observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
 9. **κ à l'arrivée dans la dette** (§ 7) : le lien de départ de la dette suppose κ = 60, ce qu'atteint le joueur naturel sans objet. Avec les objets d'un jeu correct, il arrive avec 45 à 49, et ne voit pas le graphe. À reprendre quand les actes seront codés ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)).
 10. **Faire taire un pupitre** : écarté, pour garder peu de gestes. La mise en avant du pupitre qu'on affine (§ 6) en tient lieu.
 11. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
