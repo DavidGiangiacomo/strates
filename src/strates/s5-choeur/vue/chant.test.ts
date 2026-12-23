@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { deplacer, paire, RAPPORTS, TERMES } from "../logique/accords";
 import { NOTE_VOUTE } from "../../s4-reseau/vue/sons";
-import { ampleur, BOURDON, chant, noteJuste, PART_FAUSSE, volumes, VOLUMES } from "./chant";
+import {
+  ampleur,
+  BOURDON,
+  chant,
+  noteJuste,
+  notesJustes,
+  PART_FAUSSE,
+  volumes,
+  VOLUMES,
+} from "./chant";
 
 describe("le chant du chœur (fiche, § 6)", () => {
   it("le bourdon est dans un rapport juste avec la voûte du réseau", () => {
@@ -50,5 +59,13 @@ describe("le chant du chœur (fiche, § 6)", () => {
       expect(frequence).toBeCloseTo(BOURDON * 1.2 * haut);
       expect(frequence).toBeCloseTo(BOURDON * 1.2 * r * bas);
     });
+  });
+
+  it("chaque paire juste a sa note, sauf celles de la barre qu'on tire", () => {
+    expect(notesJustes([1, 1.5, 2]).map((n) => n.cle)).toEqual(["0-1", "0-2", "1-2"]);
+    expect(notesJustes([1, 1.5, 2], 2).map((n) => n.cle)).toEqual(["0-1"]);
+    expect(notesJustes([1, deplacer(1.5, 20), 2]).map((n) => n.cle)).toEqual(["0-2"]);
+    // La note vient du côté de la plus haute des deux.
+    expect(notesJustes([1, 2, 1.5])[0]!.note.panoramique).toBeCloseTo(0);
   });
 });

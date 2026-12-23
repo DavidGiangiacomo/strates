@@ -3,13 +3,12 @@
   // le bilan à copier et la partie libre, où le toucher se règle.
   import { onMount } from "svelte";
   import { MoteurAudio, type BanqueSons } from "../../noyau/plateforme/audio";
-  import { accordDe, MARGE } from "../../strates/s5-choeur/logique/accords";
+  import { MARGE } from "../../strates/s5-choeur/logique/accords";
   import type { Timbre } from "../../noyau/logique/types";
   import {
     chant,
     DUREES_ECOUTE,
-    noteJuste,
-    placeDe,
+    notesJustes,
     TIMBRE,
     type Ecoute,
   } from "../../strates/s5-choeur/vue/chant";
@@ -67,6 +66,16 @@
           `${toucher.esquisse ? "avec" : "sans"} esquisse, ${toucher.enDirect ? "répond en tirant" : "en silence"}, timbre ${timbre}`,
   );
   const texte = $derived(bilan ? ecrireBilan(bilan, reponses, etat, essai) : "");
+
+  const MOTS = {
+    haut: "Plus haut",
+    bas: "Plus bas",
+    juste: "juste",
+    presque: "presque",
+    faux: "faux",
+    seul: "seul",
+    tiree: "en silence",
+  };
 
   const QUESTIONS = [
     {
@@ -135,18 +144,11 @@
   /** Les paires justes au dernier regard : une nouvelle sonne, une fois. */
   let justes: string[] = [];
   function sonnerJustes(): void {
-    const h = hauteursDe(etat);
-    const ici: string[] = [];
-    for (const p of accordDe(h, toucher.marge).paires) {
-      if (p.etat !== "juste" || p.a === tiree || p.b === tiree) continue;
-      const cle = `${etat.voix[p.a]!.id}-${etat.voix[p.b]!.id}`;
-      ici.push(cle);
-      if (!justes.includes(cle) && enJeu && !silencieux) {
-        const haut = h[p.a]! > h[p.b]! ? p.a : p.b;
-        banque?.note(noteJuste(Math.min(h[p.a]!, h[p.b]!), p.rapport!, placeDe(haut, h.length)));
-      }
+    const ici = notesJustes(hauteursDe(etat), tiree, toucher.marge, (i) => etat.voix[i]!.id);
+    for (const { cle, note } of ici) {
+      if (!justes.includes(cle) && enJeu && !silencieux) banque?.note(note);
     }
-    justes = ici;
+    justes = ici.map(({ cle }) => cle);
   }
 
   $effect(() => {
@@ -335,6 +337,7 @@
         fige={exercice?.genre === "nommer" && exercice.premier ? [1] : []}
         {solution}
         noms={["la voix rouge", "la deuxième voix", "la troisième voix"]}
+        mots={MOTS}
         {regler}
       />
       {#if etat.pause}

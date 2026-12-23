@@ -20,6 +20,7 @@
   import { VERSION_JEU } from "../noyau/plateforme/version";
   import {
     atelierAvantLeSeuil,
+    choeurAvantLePointDOrgue,
     copierEtat,
     detteAvantLaDernierePromesse,
     entreeCourante,
@@ -308,6 +309,15 @@
               data-test="reseau-avant-la-derniere-source">reseau-avant-la-derniere-source</button
             >
             <small>la citerne à trouver</small>
+          </li>
+        {/if}
+        {#if profondeurs.includes(5)}
+          <li>
+            <button
+              onclick={() => executer(() => remplacer(choeurAvantLePointDOrgue(copie())))}
+              data-test="choeur-avant-le-point-d-orgue">choeur-avant-le-point-d-orgue</button
+            >
+            <small>la foule à laisser dehors</small>
           </li>
         {/if}
         {#if profondeurs.includes(6)}

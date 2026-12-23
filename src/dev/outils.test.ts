@@ -5,11 +5,13 @@ import { logique as logiqueAtelier } from "../strates/s3-atelier/logique";
 import { assemblageAcheve } from "../strates/s3-atelier/logique/regles";
 import type { EtatAtelier } from "../strates/s3-atelier/logique/etat";
 import { goulots, logique as logiqueReseau, type EtatReseau } from "../strates/s4-reseau/logique";
+import { foule, logique as logiqueChoeur, type EtatChoeur } from "../strates/s5-choeur/logique";
 import { logique as logiqueDette, type EtatDette } from "../strates/s6-dette/logique";
 import { CRUE, toutDu } from "../strates/s6-dette/logique/regles";
 import { CASE_DERNIERE } from "./atelier";
 import {
   atelierAvantLeSeuil,
+  choeurAvantLePointDOrgue,
   copierEtat,
   detteAvantLaDernierePromesse,
   entreeCourante,
@@ -194,5 +196,23 @@ describe("le réseau avant la dernière source", () => {
     expect(reseau.reliees[6]).toBe(reseau.temps);
     expect(reseau.citerne).toBe(true);
     expect(reseau.carnet.map((l) => l.cle).slice(-2)).toEqual(["carnet.reliee", "carnet.voutee"]);
+  });
+});
+
+describe("le chœur avant le point d'orgue", () => {
+  const ctx = { effets: { multiplicateur: () => 1, niveau: () => null }, emettre: () => {} };
+
+  it("se paie en moins d'une minute, amène la foule, et se tient jusqu'au seuil", () => {
+    const etat = choeurAvantLePointDOrgue(partie());
+    expect(etat.profondeur).toBe(5);
+    expect(etat.strates[5]!.version).toBe(logiqueChoeur.versionEtat);
+    const choeur = structuredClone(etat.strates[5]!.etat) as EtatChoeur;
+    logiqueChoeur.agir(choeur, { type: "orgue" }, ctx);
+    expect(choeur.orgue).toBe(false);
+    for (let s = 0; s < 60; s++) logiqueChoeur.tick(choeur, 1, ctx);
+    logiqueChoeur.agir(choeur, { type: "orgue" }, ctx);
+    expect(foule(choeur)).toBe(true);
+    for (let s = 0; s < 90; s++) logiqueChoeur.tick(choeur, 1, ctx);
+    expect(logiqueChoeur.seuil(choeur).atteint).toBe(true);
   });
 });

@@ -100,3 +100,25 @@ export function noteJuste(basse: number, rapport: number, place = 0): ReglageNot
     panoramique: place,
   };
 }
+
+/**
+ * Les paires justes du moment, chacune avec la note qui la salue : une paire qui n'y était pas sonne
+ * une fois. La barre qu'on tire n'en a pas.
+ */
+export function notesJustes(
+  hauteurs: readonly number[],
+  tiree: number | null = null,
+  marge = MARGE,
+  id: (i: number) => number = (i) => i,
+): { cle: string; note: ReglageNote }[] {
+  return accordDe(hauteurs, marge)
+    .paires.filter((p) => p.etat === "juste" && p.a !== tiree && p.b !== tiree)
+    .map((p) => {
+      const [ha, hb] = [hauteurs[p.a]!, hauteurs[p.b]!];
+      const place = placeDe(ha > hb ? p.a : p.b, hauteurs.length);
+      return {
+        cle: `${id(p.a)}-${id(p.b)}`,
+        note: noteJuste(Math.min(ha, hb), p.rapport!, place),
+      };
+    });
+}

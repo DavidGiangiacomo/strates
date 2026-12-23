@@ -4,7 +4,7 @@
   // répond ; puis on l'affine au cran, où tout répond en direct.
   // La nef ne change rien elle-même : elle dit ce que fait le joueur (`regler`), et dessine ce qu'on
   // lui donne.
-  import { onMount } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import {
     accordDe,
     bornerHauteur,
@@ -21,6 +21,18 @@
     id: number;
     hauteur: number;
     rangs: number;
+    /** Elle s'écoute : un anneau à son sommet. */
+    ecoute?: boolean;
+  }
+  /** Ce que la nef dit aux lecteurs d'écran : l'état d'une barre, jamais de quel côté. */
+  export interface Mots {
+    haut: string;
+    bas: string;
+    juste: string;
+    presque: string;
+    faux: string;
+    seul: string;
+    tiree: string;
   }
   /** Le toucher : ce que le jouet laisse essayer (fiche, § 12). */
   export interface Toucher {
@@ -45,7 +57,10 @@
     affiner = true,
     solution = null,
     joints = true,
-    noms = [],
+    noms,
+    mots,
+    travees = barres.length,
+    pied,
     regler,
   }: {
     barres: readonly Barre[];
@@ -64,7 +79,12 @@
     solution?: { barre: number; hauteur: number } | null;
     /** Les joints du mur, à chaque hauteur de bourdon. */
     joints?: boolean;
-    noms?: readonly string[];
+    noms: readonly string[];
+    mots: Mots;
+    /** Les baies de la nef ; celles qui n'ont pas de barre restent noires. */
+    travees?: number;
+    /** Ce que porte le pied d'une barre, au-dessus des deux boutons. */
+    pied?: Snippet<[number]>;
     regler: (barre: number, hauteur: number, geste: "lacher" | "cran" | "tirer") => void;
   } = $props();
 
@@ -89,7 +109,7 @@
   const sol = $derived(hauteur - 10);
   /** La hauteur du bourdon à l'écran : la barre la plus haute laisse la place de sa voûte. */
   const unite = $derived((hauteur - 10) / (HAUTEUR_MAX + 0.62));
-  const pas = $derived(largeur / Math.max(barres.length, 1));
+  const pas = $derived(largeur / Math.max(travees, 1));
   const centre = (i: number) => pas * (i + 0.5);
   const y = (h: number) => sol - h * unite;
   const epaisseur = (rangs: number) =>
@@ -290,14 +310,14 @@
   /** L'état d'une barre, en un mot, pour les lecteurs d'écran : jamais de quel côté. */
   const enMots = (i: number) =>
     i === muette
-      ? "en silence"
+      ? mots.tiree
       : battements[i]
         ? battements[i]! < 2
-          ? "presque"
-          : "faux"
+          ? mots.presque
+          : mots.faux
         : justes.some((p) => p.a === i || p.b === i)
-          ? "juste"
-          : "seul";
+          ? mots.juste
+          : mots.seul;
 </script>
 
 <svelte:window onkeyup={arreterCrans} onblur={arreterCrans} />
@@ -319,20 +339,23 @@
         {/each}
       </defs>
 
-      {#each barres as b, i (b.id)}
+      {#each { length: travees }, i (i)}
         <!-- La baie de chaque pupitre : un arc brisé, dans la pierre. -->
         <path
           class="baie"
           class:choisie={i === choisie}
+          class:vide={i >= barres.length}
           d="M{centre(i) - pas * 0.45} {sol}V{0.42 * unite + 4}Q{centre(i) - pas * 0.4} {0.1 *
             unite} {centre(i)} 3Q{centre(i) + pas * 0.4} {0.1 * unite} {centre(i) +
             pas * 0.45} {0.42 * unite + 4}V{sol}Z"
         />
       {/each}
       {#if lueur > 0}
+        <!-- Elle n'éclaire que les travées occupées. -->
         <rect
+          class="lueur"
           x="0"
-          width={largeur}
+          width={pas * barres.length}
           y={sol - lueur * sol}
           height={lueur * sol}
           fill="url(#lueur-nef)"
@@ -392,6 +415,9 @@
             fill="url(#vitrail-{b.id})"
           />
           <rect class="arete" x={centre(i) - l / 2} width={l} y={s} height="2.5" rx="1" />
+          {#if b.ecoute}
+            <circle class="ecoute" cx={centre(i)} cy={s + 12} r="4" />
+          {/if}
           {#if calme && battements[i]}
             {#each { length: Math.round(2 + 3 * (battements[i]! - 1)) }, k (k)}
               <path
@@ -430,7 +456,7 @@
           role="slider"
           tabindex="0"
           aria-orientation="vertical"
-          aria-label={noms[i] ?? "un pupitre"}
+          aria-label={noms[i]}
           aria-valuenow={Math.round((100 * (b.hauteur - 1)) / (HAUTEUR_MAX - 1))}
           aria-valuetext={enMots(i)}
           onpointerdown={(e) => prendre(e, i)}
@@ -444,13 +470,15 @@
     {/each}
   </div>
 
-  <div class="pied" style:grid-template-columns="repeat({barres.length}, minmax(0, 1fr))">
+  <div class="pied" style:grid-template-columns="repeat({travees}, minmax(0, 1fr))">
     {#each barres as b, i (b.id)}
       <div>
+        {@render pied?.(i)}
         {#if affiner && reglable(i) && i === choisie}
-          {#each [[1, "Plus haut", "M4 15L12 7L20 15"], [-1, "Plus bas", "M4 9L12 17L20 9"]] as const as [sens, nom, trait] (sens)}
+          {#each [[1, mots.haut, "M4 15L12 7L20 15"], [-1, mots.bas, "M4 9L12 17L20 9"]] as const as [sens, nom, trait] (sens)}
             <button
               type="button"
+              class="cran"
               aria-label={nom}
               onpointerdown={(e) => {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -504,6 +532,15 @@
   }
   .baie.choisie {
     opacity: 1;
+  }
+  .baie.vide {
+    fill: var(--pierre);
+    opacity: 0.8;
+  }
+  .ecoute {
+    fill: none;
+    stroke: var(--craie);
+    stroke-width: 2;
   }
   .joint {
     fill: none;
@@ -570,7 +607,7 @@
     cursor: grabbing;
   }
   .prise:focus-visible,
-  button:focus-visible {
+  .cran:focus-visible {
     outline: 2px solid var(--or);
   }
   .prise:focus:not(:focus-visible) {
@@ -588,7 +625,7 @@
     justify-items: center;
     padding: 3px 2px;
   }
-  button {
+  .cran {
     width: min(100%, 72px);
     padding: 0;
     border: 1px solid var(--craie-pale);
@@ -598,16 +635,16 @@
     cursor: pointer;
     touch-action: none;
   }
-  button:active {
+  .cran:active {
     background: var(--pierre);
   }
-  button svg {
+  .cran svg {
     width: 26px;
     height: 26px;
     margin: auto;
     pointer-events: none;
   }
-  button path {
+  .cran path {
     fill: none;
     stroke: currentColor;
     stroke-width: 2.6;
