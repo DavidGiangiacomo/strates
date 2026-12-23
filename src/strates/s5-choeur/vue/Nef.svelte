@@ -27,16 +27,10 @@
     /** Elle s'écoute : un anneau à son sommet. */
     ecoute?: boolean;
   }
-  /** Ce que la nef dit en mots : l'état d'une barre, jamais de quel côté. */
-  export interface Mots {
-    haut: string;
-    bas: string;
-    juste: string;
-    presque: string;
-    faux: string;
-    seul: string;
-    tiree: string;
-  }
+  /** L'état d'une barre, jamais de quel côté. */
+  export type EtatBarre = "juste" | "presque" | "faux" | "seul" | "tiree";
+  /** Ce que la nef dit en mots, pour les lecteurs d'écran. */
+  export type Mots = Record<"haut" | "bas" | EtatBarre, string>;
   /** Le toucher : ce que le jouet laisse essayer (fiche, § 12). */
   export interface Toucher {
     marge: number;
@@ -93,8 +87,8 @@
     cle?: "ouverte" | "fermee" | null;
     /** Ce que porte le pied d'une barre, au-dessus des deux boutons. */
     pied?: Snippet<[number]>;
-    /** La ligne au bas du pavé ; elle reçoit l'état de la barre choisie, en un mot. */
-    indication?: Snippet<[string]>;
+    /** La ligne au bas du pavé ; elle reçoit l'état de la barre choisie. */
+    indication?: Snippet<[EtatBarre | null]>;
     regler: (barre: number, hauteur: number, geste: "lacher" | "cran" | "tirer") => void;
     /** Entrée, sur une barre : ce que fait la jauge de son pied. */
     valider?: (barre: number) => void;
@@ -365,17 +359,16 @@
     return { destroy: () => noeud.removeEventListener("wheel", surMolette) };
   }
 
-  /** L'état d'une barre, en un mot : jamais de quel côté. */
-  const enMots = (i: number) =>
+  const etatDe = (i: number): EtatBarre =>
     i === muette
-      ? mots.tiree
+      ? "tiree"
       : battements[i]
         ? battements[i]! < 2
-          ? mots.presque
-          : mots.faux
+          ? "presque"
+          : "faux"
         : justes.some((p) => p.a === i || p.b === i)
-          ? mots.juste
-          : mots.seul;
+          ? "juste"
+          : "seul";
 </script>
 
 <svelte:window onkeyup={arreterCrans} onblur={arreterCrans} />
@@ -585,7 +578,7 @@
           aria-orientation="vertical"
           aria-label={noms[i]}
           aria-valuenow={Math.round((100 * (b.hauteur - 1)) / (HAUTEUR_MAX - 1))}
-          aria-valuetext={enMots(i)}
+          aria-valuetext={mots[etatDe(i)]}
           onpointerdown={(e) => prendre(e, i)}
           onpointermove={tirer}
           onpointerup={lacher}
@@ -626,7 +619,7 @@
       </div>
     {/each}
   </div>
-  {@render indication?.(choisie !== null && barres[choisie] ? enMots(choisie) : "")}
+  {@render indication?.(choisie !== null && barres[choisie] ? etatDe(choisie) : null)}
 </div>
 
 <style>

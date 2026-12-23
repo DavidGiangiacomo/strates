@@ -9,6 +9,9 @@ export const strate: DefinitionStrate<EtatChoeur, ActionChoeur> = {
   logique,
   vue: Vue,
   textes,
+  // Des éclats de verre (fiche, § 7). Ni triangle, qui dirait de quel côté une barre est fausse, ni rond,
+  // qui est l'anneau d'un pupitre qui s'écoute. Les états d'une barre y ont chacun leur signe.
+  glyphes: "◇◆◈▢▣▦▧▨",
   // Deux barres, et aucun nombre : le rapport se lit à l'œil (§ 9).
   vueValeur: Valeur,
 };

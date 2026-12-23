@@ -26,10 +26,8 @@ describe("le barème de la Compréhension", () => {
     expect(paliers).toEqual([8, 22, 38, 55, 70, 85, 96, 100]);
   });
 
-  it("donne à chaque strate toute sa progression, sauf au chœur, et jamais plus", () => {
-    for (const n of [1, 2, 3, 4, 6, 7, 8] as const) expect(somme(BAREME[n])).toBe(PROGRESSION[n]);
-    // Les actes propres du chœur viendront avec son code.
-    expect(somme(BAREME[5])).toBeLessThan(PROGRESSION[5]);
+  it("donne à chaque strate toute sa progression, et jamais plus", () => {
+    for (const n of STRATES) expect(somme(BAREME[n])).toBe(PROGRESSION[n]);
   });
 
   it("propose « sans aide » de la strate 1 à la 7, « sans artefact » de la 2 à la 7, l'arrivée au fond", () => {

@@ -1,6 +1,6 @@
 // Les objets d'en haut dans le chœur (fiche, § 8) : ceux qui agissent ici, ce que fait chacun, et ceux
-// que le chœur nomme. Les noms qu'ils lèvent viendront avec l'opacité (#101), leurs effets uniques avec
-// #118.
+// que le chœur nomme. Les noms qu'ils lèvent sont avec l'opacité (comprehension.test.ts), leurs effets
+// uniques viendront avec #118.
 import { describe, expect, it } from "vitest";
 import { CATALOGUE } from "../../../noyau/logique/catalogue";
 import {

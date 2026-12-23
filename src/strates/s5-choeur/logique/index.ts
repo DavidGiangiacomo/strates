@@ -9,6 +9,7 @@ import { EFFETS_NEUTRES } from "../../../noyau/logique/effets";
 import type {
   ContexteTick,
   EffetsActifs,
+  ElementOpaque,
   GrapheDependances,
   LogiqueStrate,
 } from "../../../noyau/logique/types";
@@ -17,17 +18,22 @@ import { accordDe, bornerHauteur, cents, deplacer, paire, RAPPORTS, type Accord 
 import { creerPupitre, etatInitial, type EtatChoeur, type Pupitre } from "./etat";
 import {
   A_L_OEIL,
+  ACCORD_RICHE,
+  ACTES,
   AMPLEUR_RANG,
+  DOIGT_QUI_MONTRE,
   ECOUTE_DES,
   ENTREE,
   GLISSEMENT,
   LUEUR,
+  OPAQUES,
   PLAFOND_ABSENCE,
   PRIX_ECOUTES,
   PRIX_ORGUE,
   PRIX_PUPITRES,
   prixRang,
   PUPITRES,
+  REGARD_QUI_GROSSIT,
   REPERES_POSES,
   RETOUR,
   TAUX_ABSENCE,
@@ -128,11 +134,16 @@ function retomber(etat: EtatChoeur, ctx: ContexteTick): void {
   ctx.emettre({ type: "trace", cle: "lueur.retombe" });
 }
 
-/** Ce qui ne passe qu'en présence du joueur (§ 10) : les repères, la lueur, et le seuil. */
+/**
+ * Ce qui ne passe qu'en présence du joueur (§ 10) : les repères, la lueur, et le seuil. Un rapport tenu
+ * assez longtemps pour laisser son repère lève aussi la légende de l'arc et du battement (§ 7).
+ */
 function tenir(etat: EtatChoeur, a: Accord, dt: number, ctx: ContexteTick): void {
+  const avant = tenus(etat).length;
   const justes = new Set(a.paires.filter((p) => p.etat === "juste").map((p) => p.rapport!));
   for (const r of justes) etat.tenues[r] = Math.min(TENUE_REPERE, etat.tenues[r]! + dt);
   const connus = tenus(etat);
+  if (connus.length > avant) ctx.emettre({ type: "levee", element: OPAQUES.accord });
   for (const p of a.paires) {
     if (p.a === 0 && p.etat === "juste" && connus.includes(p.rapport!)) {
       etat.pupitres[p.b]!.aViser = true;
@@ -146,6 +157,8 @@ function tenir(etat: EtatChoeur, a: Accord, dt: number, ctx: ContexteTick): void
   if (foule(etat) && etat.lueur >= LUEUR - EPSILON) {
     etat.seuilA = etat.temps;
     ctx.emettre({ type: "trace", cle: "seuil.atteint", valeurs: { justes: a.justes } });
+    if (a.justes >= ACCORD_RICHE) ctx.emettre({ type: "acte", acte: ACTES.accordRiche });
+    if (!etat.retombee) ctx.emettre({ type: "acte", acte: ACTES.retenue });
   }
 }
 
@@ -179,18 +192,23 @@ function chanter(etat: EtatChoeur, duree: number, presence: boolean, ctx: Contex
 
 /**
  * Le premier lâcher d'un pupitre, à l'œil (§ 7) : il tombe près d'un rapport avec le bourdon, dont il
- * était loin, et que rien ne montrait encore.
+ * était loin, et que rien ne montrait encore. Trois rapports différents font l'acte.
  */
-function aLoeil(etat: EtatChoeur, avant: number, apres: number): void {
+function aLoeil(etat: EtatChoeur, avant: number, apres: number, ctx: ContexteTick): void {
   const p = paire(apres, 1);
   if (p.rapport === null || p.ecart > A_L_OEIL.pres) return;
   if (Math.abs(cents(avant / RAPPORTS[p.rapport]!)) <= A_L_OEIL.loin) return;
   if (reperes(etat).includes(p.rapport) || etat.aLoeil.includes(p.rapport)) return;
   etat.aLoeil.push(p.rapport);
+  if (etat.aLoeil.length >= A_L_OEIL.rapports) ctx.emettre({ type: "acte", acte: ACTES.aLoeil });
 }
 
 /** Régler un pupitre : c'est là qu'il reviendra. Le bourdon ne se règle pas. */
-function regler(etat: EtatChoeur, i: number, hauteur: number, geste: "lacher" | "cran"): void {
+function regler(
+  etat: EtatChoeur,
+  { pupitre: i, hauteur, geste }: Extract<ActionChoeur, { type: "regler" }>,
+  ctx: ContexteTick,
+): void {
   const p = etat.pupitres[i];
   if (i === 0 || !p || !Number.isFinite(hauteur)) return;
   const avant = p.hauteur;
@@ -202,7 +220,7 @@ function regler(etat: EtatChoeur, i: number, hauteur: number, geste: "lacher" | 
     return;
   }
   etat.gestes.lachers += 1;
-  if (p.aViser) aLoeil(etat, avant, p.hauteur);
+  if (p.aViser) aLoeil(etat, avant, p.hauteur, ctx);
   p.aViser = false;
 }
 
@@ -229,6 +247,20 @@ function hauteurDEntree(etat: EtatChoeur): number {
   return h;
 }
 
+/** Ce que le premier achat de chaque geste lève (§ 7) : son nom, et son rôle. */
+function leveesPar(geste: Exclude<ActionChoeur, { type: "regler" }>): readonly string[] {
+  switch (geste.type) {
+    case "rang":
+      return [OPAQUES.nomRang, geste.pupitre === 0 ? OPAQUES.roleBourdon : OPAQUES.roleRang];
+    case "pupitre":
+      return [OPAQUES.nomPupitre, OPAQUES.rolePupitre];
+    case "ecoute":
+      return [OPAQUES.nomEcoute, OPAQUES.roleEcoute];
+    case "orgue":
+      return [OPAQUES.nomOrgue, OPAQUES.roleOrgue];
+  }
+}
+
 /** Placer des Voix. Un achat impossible, ou trop cher, est ignoré sans erreur. */
 function placer(
   etat: EtatChoeur,
@@ -241,6 +273,7 @@ function placer(
   etat.gestes.achats += 1;
   // Tout achat fait retomber la lueur, même celui d'une écoute, ou d'un rang du bourdon.
   retomber(etat, ctx);
+  for (const element of leveesPar(geste)) ctx.emettre({ type: "levee", element });
   switch (geste.type) {
     case "rang":
       etat.pupitres[geste.pupitre]!.rangs += 1;
@@ -279,8 +312,8 @@ const NOMMES = CATALOGUE.filter((a) => a.origine === 4).map((a) => a.id);
 
 /**
  * Les objets d'en haut (§ 8) agissent dès l'arrivée : l'ampleur du bourdon × m, un glissement m fois
- * plus court, et la liste de ceux qui sont là, dont les repères se servent. Les noms qu'ils lèvent
- * viendront avec l'opacité (#101), les objets étranges avec #118.
+ * plus court, et la liste de ceux qui sont là, dont les repères se servent. Ce que lèvent les deux
+ * raccourcis, c'est la couche d'opacité qui le lit (`OPACITE`). Les objets étranges viendront avec #118.
  */
 function lireEffets(etat: EtatChoeur, effets: EffetsActifs): void {
   const objets = D_EN_HAUT.filter((id) => effets.niveau(id) !== null);
@@ -291,6 +324,44 @@ function lireEffets(etat: EtatChoeur, effets: EffetsActifs): void {
 }
 
 // ——— Ce que le noyau lit
+
+/**
+ * L'opacité (§ 7) : le nom et le rôle de chaque geste, et la légende de l'arc et du battement, dans
+ * l'indication, dans l'aide et dans le graphe. Les noms des pupitres se lèvent avec celui de leur
+ * geste. Les lecteurs d'écran, eux, ont toujours le nom et l'état de chaque barre : c'est tout ce qu'ils
+ * ont de sa couleur et de son battement, qui ne se cachent jamais. Le délai L(κ) lève tout.
+ */
+const NOMS = { objets: [DOIGT_QUI_MONTRE, REGARD_QUI_GROSSIT] };
+const ROLES = { objets: [DOIGT_QUI_MONTRE] };
+const OPACITE: readonly ElementOpaque[] = [
+  { id: OPAQUES.nomRang, cles: ["geste.rang", "noeud.rang"], ...NOMS },
+  {
+    id: OPAQUES.nomPupitre,
+    cles: [
+      "geste.pupitre",
+      "noeud.pupitre",
+      ...Array.from({ length: PUPITRES }, (_, i) => `pupitre.${i}`),
+    ],
+    ...NOMS,
+  },
+  { id: OPAQUES.nomEcoute, cles: ["geste.ecoute", "noeud.ecoute"], ...NOMS },
+  { id: OPAQUES.nomOrgue, cles: ["geste.orgue", "noeud.orgue"], ...NOMS },
+  { id: OPAQUES.roleRang, cles: ["note.rang", "aide.elargir"], ...ROLES },
+  { id: OPAQUES.roleBourdon, cles: ["note.bourdon"], ...ROLES },
+  { id: OPAQUES.rolePupitre, cles: ["note.pupitre"], ...ROLES },
+  { id: OPAQUES.roleEcoute, cles: ["note.ecoute"], ...ROLES },
+  { id: OPAQUES.roleOrgue, cles: ["note.orgue"], ...ROLES },
+  {
+    id: OPAQUES.accord,
+    cles: [
+      ...["juste", "presque", "faux", "seul", "tiree"].map((e) => `etat.${e}`),
+      "aide.juste",
+      "aide.presque",
+      "noeud.paire",
+    ],
+    ...ROLES,
+  },
+];
 
 /**
  * Le graphe de dépendances (§ 7), sans un nombre : la hauteur fait les paires, les paires l'éclat ;
@@ -373,7 +444,7 @@ export const logique: LogiqueStrate<EtatChoeur, ActionChoeur> = {
 
   agir(etat, action, ctx) {
     lireEffets(etat, ctx.effets);
-    if (action.type === "regler") regler(etat, action.pupitre, action.hauteur, action.geste);
+    if (action.type === "regler") regler(etat, action, ctx);
     else placer(etat, action, ctx);
   },
 
@@ -389,6 +460,7 @@ export const logique: LogiqueStrate<EtatChoeur, ActionChoeur> = {
   seuil: (etat) => ({ atteint: etat.seuilA !== null }),
   valeurConvertible: (etat) => etat.cumul,
 
+  opacite: OPACITE,
   // Pas de formules : le chœur n'écrit aucun nombre (§ 7).
   graphe,
   rappel,

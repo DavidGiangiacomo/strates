@@ -50,7 +50,36 @@ export const REPERES_POSES: Readonly<Record<string, readonly number[]>> = {
   "s4-jauge": [1, 6],
 };
 /** « À l'œil » (§ 7) : le premier lâcher tombe à moins de 45 cents d'un rapport dont on était à plus de 100. */
-export const A_L_OEIL = { pres: 45, loin: 100 } as const;
+export const A_L_OEIL = { pres: 45, loin: 100, rapports: 3 } as const;
+/** « L'accord riche » (§ 7) : vingt paires justes au seuil, sur vingt-huit. */
+export const ACCORD_RICHE = 20;
+/** Les actes de compréhension propres (§ 7), que le barème du noyau connaît. */
+export const ACTES = {
+  aLoeil: "a-l-oeil",
+  accordRiche: "accord-riche",
+  retenue: "retenue",
+} as const;
+
+/**
+ * Les éléments opaques à l'arrivée (§ 7) : le nom et le rôle de chaque geste, et la légende de l'arc et
+ * du battement. Le rang du bourdon a son rôle à lui : il ne détonne pas. Le battement, les arcs,
+ * l'éclat, la lueur et les jauges ne se cachent jamais ; la lueur n'a pas de légende, même levée.
+ */
+export const OPAQUES = {
+  nomRang: "nom.rang",
+  nomPupitre: "nom.pupitre",
+  nomEcoute: "nom.ecoute",
+  nomOrgue: "nom.orgue",
+  roleRang: "role.rang",
+  roleBourdon: "role.bourdon",
+  rolePupitre: "role.pupitre",
+  roleEcoute: "role.ecoute",
+  roleOrgue: "role.orgue",
+  accord: "accord",
+} as const;
+/** Les raccourcis (§ 8) : le doigt qui montre lève tout ; le regard qui grossit, les noms. */
+export const DOIGT_QUI_MONTRE = "s4-carnet";
+export const REGARD_QUI_GROSSIT = "s3-loupe";
 
 /** Hors-ligne (§ 10) : 80 % de l'absence, douze heures au plus. */
 export const TAUX_ABSENCE = 0.8;
