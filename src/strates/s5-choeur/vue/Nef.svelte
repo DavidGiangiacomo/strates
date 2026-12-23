@@ -60,6 +60,7 @@
     noms,
     mots,
     travees = barres.length,
+    cle = null,
     pied,
     regler,
   }: {
@@ -83,6 +84,8 @@
     mots: Mots;
     /** Les baies de la nef ; celles qui n'ont pas de barre restent noires. */
     travees?: number;
+    /** La clé de la voûte : posée au point d'orgue, elle ferme la voûte au seuil, pour toujours. */
+    cle?: "ouverte" | "fermee" | null;
     /** Ce que porte le pied d'une barre, au-dessus des deux boutons. */
     pied?: Snippet<[number]>;
     regler: (barre: number, hauteur: number, geste: "lacher" | "cran" | "tirer") => void;
@@ -146,6 +149,12 @@
   const secousse = (i: number) =>
     calme || !battements[i] ? 0 : 3.5 * Math.sin(2 * Math.PI * (phases[barres[i]!.id] ?? 0));
   const sommet = (i: number) => y(hauteurVue(i)) + secousse(i);
+
+  /** L'arc brisé qui coiffe une baie. */
+  const ogive = (i: number) =>
+    `M${centre(i) - pas * 0.45} ${0.42 * unite + 4}` +
+    `Q${centre(i) - pas * 0.4} ${0.1 * unite} ${centre(i)} 3` +
+    `Q${centre(i) + pas * 0.4} ${0.1 * unite} ${centre(i) + pas * 0.45} ${0.42 * unite + 4}`;
 
   /** L'arc d'un sommet à l'autre, qui passe au-dessus du plus haut. */
   function arc(a: number, b: number): string {
@@ -345,9 +354,7 @@
           class="baie"
           class:choisie={i === choisie}
           class:vide={i >= barres.length}
-          d="M{centre(i) - pas * 0.45} {sol}V{0.42 * unite + 4}Q{centre(i) - pas * 0.4} {0.1 *
-            unite} {centre(i)} 3Q{centre(i) + pas * 0.4} {0.1 * unite} {centre(i) +
-            pas * 0.45} {0.42 * unite + 4}V{sol}Z"
+          d="{ogive(i)}V{sol}H{centre(i) - pas * 0.45}Z"
         />
       {/each}
       {#if lueur > 0}
@@ -443,6 +450,19 @@
           d="M{centre(solution.barre) - pas * 0.45} {y(solution.hauteur)}h{pas * 0.9}"
         />
       {/if}
+      {#if cle === "fermee"}
+        {#each { length: travees }, i (i)}
+          <path class="voute" d={ogive(i)} />
+        {/each}
+      {/if}
+      {#if cle}
+        <!-- Entre les deux baies du milieu, là où leurs arcs se touchent. -->
+        <path
+          class="cle"
+          class:fermee={cle === "fermee"}
+          d="M{largeur / 2} {0.2 * unite - 11}l9 11l-9 11l-9 -11Z"
+        />
+      {/if}
       <path class="dalle" d="M0 {sol}H{largeur}V{hauteur}H0Z" />
     </svg>
 
@@ -536,6 +556,19 @@
   .baie.vide {
     fill: var(--pierre);
     opacity: 0.8;
+  }
+  .voute {
+    fill: none;
+    stroke: var(--or);
+    stroke-width: 3;
+  }
+  .cle {
+    fill: var(--pierre);
+    stroke: var(--or);
+    stroke-width: 2;
+  }
+  .cle.fermee {
+    fill: var(--or);
   }
   .ecoute {
     fill: none;

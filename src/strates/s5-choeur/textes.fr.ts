@@ -30,6 +30,7 @@ export const textes: Record<string, string> = {
   "etat.faux": "faux",
   "etat.seul": "loin",
   "etat.tiree": "en silence",
+  "etat.voute": "la voûte, fermée",
 
   // ——— Les nœuds du graphe
   "noeud.hauteur": "la hauteur",
@@ -53,4 +54,8 @@ export const textes: Record<string, string> = {
 
   // ——— L'écran de fouille
   "fouille.valeur": "Voix venues",
+  // Ce que les deux barres disent à un lecteur d'écran.
+  "valeur.presque": "presque aussi haut",
+  "valeur.loin": "bien plus bas",
+  "valeur.visee": "plus haut",
 };

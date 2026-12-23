@@ -363,6 +363,12 @@ export interface DefinitionStrate<E, A extends ActionBase> {
    */
   apparenceValeur?: ApparenceValeur;
   /**
+   * Pour la strate qui n'écrit pas de nombres, à la place de `formaterValeur` et d'`apparenceValeur` :
+   * un composant Svelte qui dessine sa valeur à l'écran de fouille (`ProprietesValeur`). L'écran le
+   * monte deux fois côte à côte, pour la valeur, puis pour le prix d'un point de plus.
+   */
+  vueValeur?: unknown;
+  /**
    * La police de la phrase que la strate dit pendant sa descente (`phrase.descente`), et que le noyau
    * écrit sur son sol : la voix du jeu y garde la lettre de la strate quittée. Sans elle, celle du
    * noyau.
@@ -373,6 +379,19 @@ export interface DefinitionStrate<E, A extends ActionBase> {
    * vue, et la libère au démontage. Aucun son n'est commun à deux strates (§ 12).
    */
   sons?: Readonly<Record<string, SourceSon>>;
+}
+
+/** Ce que reçoit `DefinitionStrate.vueValeur`. */
+export interface ProprietesValeur {
+  /** La valeur convertible de la strate quittée. */
+  valeur: number;
+  /** Ce qu'il en faudrait pour un point de fouille de plus. */
+  suivant: number;
+  /**
+   * Laquelle dessiner : la valeur, ou, si `visee` est vrai, ce qu'il faudrait. Celle-ci ne paraît
+   * qu'au dernier temps de la conversion : le composant l'anime après `var(--delai-visee)`.
+   */
+  visee: boolean;
 }
 
 /** Des valeurs CSS, prises dans la palette de la strate. */

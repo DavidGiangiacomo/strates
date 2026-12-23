@@ -11,11 +11,13 @@ import type {
   ReglageVoix,
   SonStrate,
 } from "../../../noyau/logique/types";
+import { valeurPourPoints } from "../../../noyau/logique/artefacts";
 import { logique, type ActionChoeur, type EtatChoeur } from "../logique";
 import { deplacer } from "../logique/accords";
 import { creerPupitre, etatInitial } from "../logique/etat";
 import { LUEUR } from "../logique/regles";
 import { DUREES_ECOUTE } from "./chant";
+import Valeur from "./Valeur.svelte";
 import Vue from "./Vue.svelte";
 
 const commandes: CommandesNoyau = { demanderFouille() {}, ouvrirAide() {}, terminer() {} };
@@ -31,6 +33,7 @@ afterEach(() => {
   composant = null;
   document.body.innerHTML = "";
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const ACCORD = [1, 3 / 2, 2, 3, 4, 5 / 2, 5 / 4, 4 / 3];
@@ -194,6 +197,129 @@ describe("les jauges", () => {
     expect(etat.pupitres[1]!.ecoute).toBe(true);
     expect(document.querySelectorAll("circle.ecoute")).toHaveLength(1);
     expect(jauges("ecoute")[0]!.dataset.pupitre).toBe("3");
+  });
+});
+
+describe("la voûte", () => {
+  const clef = () => document.querySelector(".cle");
+  const voutes = () => document.querySelectorAll(".voute").length;
+
+  it("reçoit sa clé au point d'orgue, se ferme au seuil, et le reste quoi qu'on ajoute", () => {
+    const { appliquer, avancer } = monter(accorde(8));
+    const dit = document.querySelector("[role=status]")!;
+    expect(clef()).toBeNull();
+    cliquer(jauges("orgue")[0]!);
+    appliquer();
+    avancer(LUEUR - 1);
+    expect(clef()?.classList.contains("fermee")).toBe(false);
+    expect([voutes(), dit.textContent]).toEqual([0, ""]);
+    avancer(1);
+    expect(clef()?.classList.contains("fermee")).toBe(true);
+    expect([voutes(), dit.textContent]).toEqual([8, strate.textes["etat.voute"]]);
+    cliquer(jauges("rang")[3]!);
+    appliquer();
+    avancer(1);
+    expect(document.querySelector(".double")).not.toBeNull();
+    expect(voutes()).toBe(8);
+  });
+
+  // Le critère de #85 : ce joueur ne sait que ce que l'écran dessine, et le son ne lui dit rien.
+  it.each([false, true])(
+    "se ferme à l'œil seul, son coupé (moins de mouvement : %s)",
+    (moinsDeMouvement) => {
+      const LARGEUR = 800;
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(LARGEUR);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+      vi.spyOn(window, "matchMedia").mockReturnValue({
+        matches: moinsDeMouvement,
+        addEventListener() {},
+        removeEventListener() {},
+      } as unknown as MediaQueryList);
+      const { appliquer, avancer } = monter((e) => {
+        accorde(8)(e);
+        e.pupitres[3]!.hauteur = deplacer(3, 38);
+        e.pupitres[6]!.hauteur = deplacer(5 / 4, 30);
+      });
+      const signe = moinsDeMouvement ? ".hachure" : ".double";
+
+      /** Les barres qui tremblent, ou qui sont hachurées, sans le bourdon. */
+      const fausses = () =>
+        [...document.querySelectorAll(".mur g[style]")].flatMap((g, i) =>
+          i > 0 && g.querySelector(signe) ? [i] : [],
+        );
+      /** Les arcs qui partent d'une barre : une barre fausse n'en a presque plus. */
+      const arcs = (i: number) => {
+        const x = (LARGEUR / 8) * (i + 0.5);
+        return [...document.querySelectorAll(".arc:not(.flou)")].filter((a) =>
+          [...a.getAttribute("d")!.matchAll(/[M ]([\d.]+) [\d.]+(?=C|$)/g)].some(
+            (m) => Math.abs(Number(m[1]) - x) < 1,
+          ),
+        ).length;
+      };
+      const cran = (i: number, sens: string) => {
+        touche(barre(i), sens);
+        appliquer();
+        avancer(1);
+      };
+
+      /** Une barre est posée quand elle ne tremble plus et porte un arc. */
+      const posee = (i: number) => !fausses().includes(i) && arcs(i) > 0;
+
+      expect(fausses().length).toBeGreaterThan(1);
+      for (let tour = 0; tour < 4 && fausses().length > 0; tour++) {
+        const [pire] = fausses().sort((a, b) => arcs(a) - arcs(b));
+        // D'un côté ; si elle ne se pose pas, de l'autre.
+        for (let k = 0; k < 20 && !posee(pire!); k++) cran(pire!, "ArrowUp");
+        for (let k = 0; k < 45 && !posee(pire!); k++) cran(pire!, "ArrowDown");
+      }
+      expect(fausses()).toEqual([]);
+
+      const lueur = () => Number(document.querySelector(".lueur")?.getAttribute("height") ?? 0);
+      cliquer(jauges("orgue")[0]!);
+      appliquer();
+      // Les jauges de la foule sont pleines : il les laisse, et regarde monter la lueur.
+      expect(jauges("rang").every((j) => j.classList.contains("pleine"))).toBe(true);
+      let [secondes, vue] = [0, -1];
+      while (voutes() === 0 && secondes < 200) {
+        avancer(1);
+        secondes++;
+        expect(lueur()).toBeGreaterThan(vue);
+        vue = lueur();
+      }
+      expect(secondes).toBe(LUEUR);
+    },
+  );
+});
+
+describe("les Voix venues, à l'écran de fouille", () => {
+  const dessiner = (valeur: number, points: number, visee: boolean) => {
+    if (composant) unmount(composant);
+    composant = mount(Valeur, {
+      target: document.body,
+      props: { valeur, suivant: valeurPourPoints(points + 1), visee },
+    });
+    flushSync();
+    return Number(document.querySelector(visee ? ".visee" : ".venue")!.getAttribute("height"));
+  };
+
+  it("deux barres dans le même rapport que les valeurs, sur un mur bâti à la mesure de la première", () => {
+    const valeur = 1.5e10;
+    const suivant = valeurPourPoints(15);
+    const pleine = dessiner(valeur, 14, true);
+    const assises = document.querySelectorAll(".joint:not(.fin)").length;
+    expect(dessiner(valeur, 14, false) / pleine).toBeCloseTo(valeur / suivant);
+    expect(document.querySelectorAll(".joint:not(.fin)")).toHaveLength(assises);
+    expect(document.body.textContent?.trim()).toBe("");
+  });
+
+  it("disent en mots si le point suivant est loin, sans un chiffre", () => {
+    const dit = () => document.querySelector("[role=img]")!.getAttribute("aria-label");
+    dessiner(valeurPourPoints(14), 14, false);
+    expect(dit()).toBe(strate.textes["valeur.loin"]);
+    dessiner(0.8 * valeurPourPoints(15), 14, false);
+    expect(dit()).toBe(strate.textes["valeur.presque"]);
+    dessiner(1.5e10, 14, true);
+    expect(dit()).toBe(strate.textes["valeur.visee"]);
   });
 });
 

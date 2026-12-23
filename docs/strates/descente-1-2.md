@@ -293,7 +293,7 @@ Ce que P3 et P4 décrivent pour la surface vaut pour toutes les descentes. Voici
   - Le contrat la laisse donc fournir un libellé (« Crédits gagnés ») et un formateur de nombres : la clé de texte `fouille.valeur` et la fonction `formaterValeur(valeur)` de `DefinitionStrate` ([#30](https://github.com/DavidGiangiacomo/strates/issues/30)).
   - Le formateur sert aussi au prix d'un point de plus.
   - La strate donne aussi la police et les couleurs de la valeur : `apparenceValeur` ([#31](https://github.com/DavidGiangiacomo/strates/issues/31)). C'est ce qui en fait « le dernier fragment » de la strate quittée (P3).
-  - Le chœur (strate 5), qui n'affiche aucun nombre, pourra y écrire autre chose qu'un nombre (D-003).
+  - Le chœur (strate 5), qui n'affiche aucun nombre, y dessine deux barres : `vueValeur`, un composant à la place du formateur ([#85](https://github.com/DavidGiangiacomo/strates/issues/85) ; [fiche](strate-5.md), § 9). Elles se tiennent côte à côte, et les points passent dessous. L'ordre d'apparition ne change pas.
 - **La strate est figée tant que la fouille est ouverte** : pas de tick, pas d'absence. Un onglet caché pendant le choix ne fait rien avancer.
 - **« reboucher »** referme sans rien noter au journal de partie. La strate reprend là où elle était.
 - **« descendre »** engage tout d'un coup, puis sauvegarde (P5).

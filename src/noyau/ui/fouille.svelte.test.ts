@@ -5,6 +5,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { ouvrirFouille } from "../logique/artefacts";
 import Fouille from "./Fouille.svelte";
+import type { EcranFouille } from "./passage.svelte";
 
 let composant: ReturnType<typeof mount> | null = null;
 afterEach(() => {
@@ -13,7 +14,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function monter(issue?: string) {
+function monter(issue?: string, dessin?: EcranFouille["dessin"]) {
   composant = mount(Fouille, {
     target: document.body,
     props: {
@@ -23,6 +24,7 @@ function monter(issue?: string) {
         libelle: "Honoré",
         formater: (v: number) => `${v.toExponential(2)}`,
         issue,
+        dessin,
       },
       ondescendre: () => {},
       onreboucher: () => {},
@@ -41,6 +43,23 @@ describe("l'écran de fouille", () => {
     // Au-dessus : avant la valeur dans la page, et sans attendre les points.
     expect(issue.compareDocumentPosition(valeur) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(issue.closest(".points, .suivant")).toBeNull();
+  });
+
+  it("laisse la strate dessiner sa valeur et le prix d'un point de plus, sans écrire de nombre", () => {
+    const recus: { valeur: number; suivant: number; visee: boolean }[] = [];
+    monter(undefined, ((_ancre: unknown, props: (typeof recus)[number]) => {
+      recus.push({ valeur: props.valeur, suivant: props.suivant, visee: props.visee });
+    }) as unknown as EcranFouille["dessin"]);
+    const { valeur, pointSuivant: suivant } = ouvrirFouille(6, 3.84e20);
+    expect(recus).toEqual([
+      { valeur, suivant, visee: false },
+      { valeur, suivant, visee: true },
+    ]);
+    for (const nom of ["valeur", "point-suivant"]) {
+      expect(document.querySelector(`[data-test=${nom}]`)?.textContent?.trim()).toBe("");
+    }
+    // Les points, eux, appartiennent au noyau, et restent un nombre.
+    expect(document.querySelector("[data-test=points]")?.textContent).toBe("28");
   });
 
   it("n'écrit rien de plus pour une strate qui n'a qu'une issue", () => {
