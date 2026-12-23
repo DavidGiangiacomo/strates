@@ -1,10 +1,9 @@
 // La boucle du chœur (fiche, § 3, § 4, § 7 et § 10) : ce qu'il attire, placer, détonner, revenir, la
 // lueur, le point d'orgue, la foule et le seuil.
 import { describe, expect, it } from "vitest";
-import { pointsDeFouille, valeurPourPoints } from "../../../noyau/logique/artefacts";
 import { problemesGraphe } from "../../../noyau/logique/graphe";
 import type { ContexteTick, EvenementStrate } from "../../../noyau/logique/types";
-import { accordDe, cents, deplacer, MARGE, RAPPORTS } from "./accords";
+import { accordDe, cents, deplacer, MARGE } from "./accords";
 import { creerPupitre, etatInitial } from "./etat";
 import {
   accord,
@@ -17,7 +16,6 @@ import {
   type ActionChoeur,
   type EtatChoeur,
 } from ".";
-import { CASES, enBarre } from "./notation";
 import { FOULE, LUEUR, PRIX_ORGUE, RETOUR } from "./regles";
 
 function partie(
@@ -452,14 +450,5 @@ describe("ce que le noyau lit", () => {
     agir({ type: "pupitre" });
     avancer(20);
     expect(JSON.parse(JSON.stringify(etat))).toEqual(etat);
-  });
-
-  it("une valeur en barre : pleine au point suivant, à l'échelle en deçà", () => {
-    const valeur = 1.5e10;
-    const suivant = valeurPourPoints(pointsDeFouille(valeur) + 1);
-    expect(enBarre(suivant)).toHaveLength(CASES);
-    expect(enBarre(valeur)).toHaveLength(Math.round((CASES * valeur) / suivant));
-    expect(enBarre(0)).toHaveLength(1);
-    for (const r of RAPPORTS) expect(enBarre(r * 1e6)).not.toMatch(/\d/);
   });
 });

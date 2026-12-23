@@ -244,9 +244,20 @@ Dès que l'accord est plein, à deux pupitres comme à huit, une lueur monte du 
 ### Le seuil
 
 - **Condition** : le point d'orgue acquis, puis les huit pupitres et l'**accord plein** tenus 90 secondes, sans rien acheter. La lueur ferme la voûte.
+- **À l'écran** : le point d'orgue pose la clé, un losange vide entre les deux travées du milieu. Au seuil, la clé se remplit, et l'arc de chaque travée se dore : la voûte est fermée. Elle le reste, même si le joueur élargit encore et que la lueur retombe.
 - **Le point d'orgue** est le dernier achat de la strate, et le plus cher : il vient 29 minutes après le huitième pupitre. Il donne à la strate un dernier but, une fois le chœur au complet, et à la tenue un début qu'on a voulu. La lueur repart alors du sol : on ne peut pas l'avoir gagnée d'avance.
-- **La foule au porche.** Au point d'orgue, tous ceux qui attendaient dehors veulent entrer : jusqu'au seuil, un rang coûte **dix fois moins**. Les jauges de rang se remplissent en moins de dix secondes, toutes à la fois, et une rumeur vient du porche. Il faut les laisser pleines. Tenir, c'est **ne plus rien ajouter** : un seul rang, et les 90 secondes sont à refaire. Régler reste permis, tant qu'aucune paire ne devient fausse.
+- **La foule au porche.** Au point d'orgue, tous ceux qui attendaient dehors veulent entrer : jusqu'au seuil, un rang coûte **dix fois moins**. Les jauges de rang se remplissent en une dizaine de secondes, toutes à la fois, et une rumeur vient du porche. Il faut les laisser pleines. Tenir, c'est **ne plus rien ajouter** : un seul rang, et les 90 secondes sont à refaire. Régler reste permis, tant qu'aucune paire ne devient fausse.
 - **Personne n'est bloqué.** En simulation, le joueur obstiné, qui achète tout ce qu'il peut et n'apprend jamais, fait retomber la lueur 57 fois. Puis les rangs deviennent trop chers pour se remplir en 90 secondes, même au dixième : il franchit le seuil quand même, 37 minutes plus tard, et finit en 3 h 01. Celui qui comprend à la troisième chute n'y perd qu'une minute ou deux.
+- **Le dixième, comparé à d'autres prix** ([#85](https://github.com/DavidGiangiacomo/strates/issues/85), huit graines) :
+
+  | Un rang coûte | Les jauges se remplissent en | L'impatient tient en | L'obstiné tient en |
+  |---|---|---|---|
+  | **un dixième** | 9 à 14 s | 2,6 min | 40 min |
+  | un cinquième | 22 à 32 s | 3,4 min | 28 min |
+  | un tiers | 39 à 56 s | 4,4 min | 17 min |
+
+  Au dixième, la tentation est là dès le début, et dure plus d'une minute. Plus cher, elle vient tard, et celui qui apprend y perd plus de temps, pas moins : chaque chute vient plus loin dans les 90 secondes. Seul l'obstiné y gagne, et aucun joueur ne devrait l'être 57 fois. Le dixième est donc gardé.
+- **À l'œil seul.** Un test joue la fin de la strate avec ce que l'écran dessine, et rien d'autre : il accorde deux barres au tremblement et aux arcs, pose le point d'orgue, laisse les jauges pleines, et regarde monter la lueur jusqu'à la clé. Il réussit aussi avec les hachures de « moins de mouvement » (`vue/vue.svelte.test.ts`).
 - **Une fois atteint**, le seuil le reste.
 - **Ce qu'il dit de la civilisation** : elle ne voulait pas le chœur le plus grand, elle voulait un accord auquel on ne puisse plus rien ajouter. Le seuil se franchit en s'abstenant.
 - **Pas d'accumulation seule (I4)** : accumuler défait l'accord. En simulation, le joueur qui achète tout et ne règle rien a quatre ou cinq pupitres après trois heures. Celui qui accorde mais n'élargit jamais attend le troisième pupitre 36 minutes, au lieu de 7, et n'en voit pas d'autre en cinq heures.
@@ -367,7 +378,7 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
   - *clavier* : tout se fait au clavier, pupitre par pupitre. Les flèches règlent cran par cran, et le geste est alors tout entier à l'oreille ou au battement ;
   - *geste fin* : la marge fait 2 à 3 pixels pour une barre moyenne. Le réglage fin est donc un réglage au cran, pas un geste de précision.
 - **Ce qui la distingue** : pas un chiffre, presque pas un mot, et un écran qu'on peut jouer le son coupé.
-- **À l'écran de fouille** (§ 9) : deux barres, dans la pierre et les couleurs du chœur.
+- **À l'écran de fouille** (§ 9) : deux barres, l'une pleine et l'autre en pointillé, devant un morceau du mur.
 
 ### Le son : ce qu'il demande au moteur
 
@@ -536,7 +547,10 @@ L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les po
 - **La valeur s'écrit en barres**, pas en chiffres : une barre pour les Voix venues, et à côté, plus haute, la barre qu'il faudrait pour un point de plus. Le joueur lit le rapport à l'œil, comme il l'a fait pendant deux heures. C'est la notation de la strate (I1).
 - **Les points et les coûts restent des chiffres.** Ils appartiennent au noyau, comme le bandeau, qui a affiché « Profondeur 5 » et « Compréhension 48 % » pendant toute la strate. Les nombres ne reviennent pas dans le chœur : ils n'avaient jamais quitté la voix de celui qui fouille.
 - **Le retour des nombres est donc assumé, et borné** : le chœur n'en montre aucun, le fouilleur compte toujours.
-- **Conséquence pour le contrat** : `formaterValeur` rend une chaîne de caractères. Il faut que la strate puisse fournir à la place un petit composant, par exemple `DefinitionStrate.vueValeur`, que l'écran de fouille monte avec la valeur et celle du point suivant. À faire avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85). D'ici là, `formaterValeur` rend une barre de caractères (`logique/notation.ts`), et l'écran en montre deux.
+- **Un morceau de la nef** : les deux barres se tiennent devant le même mur, bâti en assises hautes comme la première. On compte les assises, puis on estime ce qui dépasse, comme avec le bourdon. La seconde barre est en pointillé, comme une esquisse : elle n'est pas là. Le rapport va de presque un à un peu plus de cinq.
+- **En trois temps**, comme pour toutes les strates : la première barre, les points, puis la barre en pointillé.
+- **Pour un lecteur d'écran**, les barres disent « presque aussi haut » ou « bien plus bas », puis « plus haut ».
+- **Dans le contrat** : `DefinitionStrate.vueValeur`, un composant à la place de `formaterValeur` et d'`apparenceValeur` ([#85](https://github.com/DavidGiangiacomo/strates/issues/85) ; `vue/Valeur.svelte`). L'écran de fouille le monte une fois pour chaque barre.
 
 ## 10. Hors-ligne
 
@@ -622,7 +636,7 @@ Ce qui la fait tenir :
 ## 13. Questions ouvertes
 
 1. **Le battement des rapports difficiles** (§ 6) : la flûte choisie ne le fait presque plus entendre. L'écran suffit-il ? À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)) et à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
-2. **La foule au dixième** (§ 4) : la tentation doit se sentir sans écœurer. Au tiers du prix, la première jauge ne se remplirait qu'au bout d'une demi-minute, et l'obstiné ne perdrait que 14 minutes, au lieu de 37. À régler avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85) et [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
+2. **La foule au dixième** (§ 4) : la tentation doit se sentir sans écœurer. En simulation, le dixième est le meilleur prix. Reste à le sentir : à observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
 3. **La lueur se comprend-elle sans légende ?** (§ 7) Le joueur la voit monter et retomber depuis la première minute. S'il ne la relie à rien, il peut chercher longtemps ce que demande le point d'orgue. À observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
 4. **Un accord pauvre** (§ 4) : la durée ne tient que si le joueur revoit ses pupitres ternes. Si l'éclat ne suffit pas à le dire, l'aide le dit ; sinon, baisser les prix des trois derniers pupitres.
 5. **Détonner à chaque rang** : c'est le cœur de la strate, et c'est aussi ce qui peut lasser. Variantes à essayer : un glissement plus court quand le pupitre est large ; l'écoute plus tôt.
@@ -631,8 +645,7 @@ Ce qui la fait tenir :
 8. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle peut dire en mots l'état de chaque paire (§ 11). Est-ce encore le même jeu ? À voir avec [#86](https://github.com/DavidGiangiacomo/strates/issues/86).
 9. **κ à l'arrivée dans la dette** (§ 7) : le lien de départ de la dette suppose κ = 60, ce qu'atteint le joueur naturel sans objet. Avec les objets d'un jeu correct, il arrive avec 45 à 49, et ne voit pas le graphe. À reprendre quand les actes seront codés ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)).
 10. **Faire taire un pupitre** : écarté, pour garder peu de gestes. La mise en avant du pupitre qu'on affine (§ 6) en tient lieu.
-11. **Le composant de la valeur à l'écran de fouille** (§ 9) : une extension du contrat, à écrire avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85).
-12. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
-13. **La remontée finale** (§ 10) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
-14. **La nuit d'absence** (§ 10) : elle paie presque toute la fin de la strate. À régler avec [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
-15. **La précision du doigt** (§ 4) : à 10 cents du rapport pur, deux profils dépassent 3 h 15 sans objet. À régler avec [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
+11. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
+12. **La remontée finale** (§ 10) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
+13. **La nuit d'absence** (§ 10) : elle paie presque toute la fin de la strate. À régler avec [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
+14. **La précision du doigt** (§ 4) : à 10 cents du rapport pur, deux profils dépassent 3 h 15 sans objet. À régler avec [#102](https://github.com/DavidGiangiacomo/strates/issues/102).

@@ -2,9 +2,10 @@
 // P6) : le coup de pioche, l'écran de fouille, « reboucher » ou « descendre », la transition,
 // l'arrivée. Le noyau engage la descente ; le passage en règle le spectacle et le moment où le temps
 // de la nouvelle strate commence.
+import type { Component } from "svelte";
 import { inventaire, type FouilleOuverte, type ObjetInventaire } from "../logique/artefacts";
 import type { Noyau } from "../logique/noyau";
-import type { ApparenceValeur, NumeroStrate } from "../logique/types";
+import type { ApparenceValeur, NumeroStrate, ProprietesValeur } from "../logique/types";
 import { texteIssue } from "./coupe";
 import { formaterBrut, formuleConversion, NOMS_STRATES, TEXTES_FOUILLE } from "./fouille";
 import type { SonNoyau } from "./sons";
@@ -82,6 +83,8 @@ export interface EcranFouille {
   formater: (valeur: number) => string;
   /** Sa police et ses couleurs, pour la valeur : le dernier fragment de la strate quittée. */
   apparence?: ApparenceValeur;
+  /** Le composant qui dessine la valeur, pour la strate qui n'écrit pas de nombres (`vueValeur`). */
+  dessin?: Component<ProprietesValeur>;
   /** La formule de la conversion, si la Compréhension la montre déjà (κ > 50). */
   formule?: string;
   /**
@@ -225,6 +228,7 @@ export class Passage {
       libelle,
       formater: strate.formaterValeur ?? formaterBrut,
       apparence: strate.apparenceValeur,
+      dessin: strate.vueValeur as Component<ProprietesValeur> | undefined,
       formule: formuleConversion(this.kappa, libelle) ?? undefined,
       issue: noyau.seuil.issue === undefined ? undefined : texteIssue(noyau.seuil.issue),
     };

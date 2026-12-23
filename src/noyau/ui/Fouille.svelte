@@ -61,6 +61,16 @@
 
 <svelte:window onkeydown={touche} />
 
+<!-- La valeur, ou ce qu'il faudrait pour un point de plus : la strate l'écrit, ou la dessine (I1). -->
+{#snippet valeur(visee: boolean)}
+  {#if ecran.dessin}
+    {@const Dessin = ecran.dessin}
+    <Dessin valeur={fouille.valeur} suivant={fouille.pointSuivant} {visee} />
+  {:else}
+    {ecran.formater(visee ? fouille.pointSuivant : fouille.valeur)}
+  {/if}
+{/snippet}
+
 <section
   class="fouille"
   class:sortie
@@ -76,8 +86,8 @@
       <p class="issue texte" data-test="issue">{ecran.issue}</p>
     {/if}
 
-    <dl class="conversion" role="status">
-      <div class="texte">
+    <dl class="conversion" class:dessinee={ecran.dessin} role="status">
+      <div class="texte valeur">
         <dt>{ecran.libelle}</dt>
         <dd
           data-test="valeur"
@@ -86,16 +96,16 @@
           style:color={ecran.apparence?.couleur}
           style:background={ecran.apparence?.fond}
         >
-          {ecran.formater(fouille.valeur)}
+          {@render valeur(false)}
         </dd>
       </div>
       <div class="texte points">
         <dt>{T.points}</dt>
         <dd data-test="points">{fouille.points}</dd>
       </div>
-      <div class="texte suivant">
+      <div class="texte valeur suivant">
         <dt>{T.pointSuivant}</dt>
-        <dd data-test="point-suivant">{ecran.formater(fouille.pointSuivant)}</dd>
+        <dd data-test="point-suivant">{@render valeur(true)}</dd>
       </div>
       <!-- La formule elle-même, quand la Compréhension la montre (docs/comprehension.md, § 5). -->
       {#if ecran.formule}
@@ -194,6 +204,32 @@
     padding: 0.1rem 0.5rem;
     font-weight: 600;
     border-radius: 4px;
+  }
+  /* Dessinées, les deux valeurs se comparent à l'œil : côte à côte, d'un seul tenant, chacune sur son
+     libellé. Les points passent dessous ; ils paraissent toujours entre les deux. */
+  .dessinee {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .dessinee .valeur {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    text-align: center;
+  }
+  .dessinee .valeur dt {
+    margin-top: 0.4rem;
+  }
+  /* Le fond est là dès le premier temps ; ce qu'il faudrait n'y paraît qu'au dernier. */
+  .dessinee .suivant.valeur {
+    --delai-visee: 1400ms;
+    animation: none;
+  }
+  .dessinee .suivant.valeur dt {
+    animation: paraitre 1ms var(--delai-visee) both;
+  }
+  .dessinee :is(.points, .formule) {
+    grid-column: 1 / -1;
+    order: 1;
   }
   /* La formule réelle, en chasse fixe comme sur le graphe, sur la ligne de base de son libellé. Trop
      longue pour un téléphone, elle passe entière à la ligne, toujours à droite. */
@@ -335,6 +371,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .dessinee .suivant.valeur {
+      --delai-visee: 0ms;
+    }
     .points,
     .suivant,
     .choix,

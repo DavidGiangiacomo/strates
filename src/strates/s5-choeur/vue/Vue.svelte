@@ -210,11 +210,13 @@
       fige={actif ? [] : barres.map((b) => b.id)}
       affiner={actif}
       travees={PUPITRES}
+      cle={etat.seuilA !== null ? "fermee" : etat.orgue ? "ouverte" : null}
       {noms}
       {mots}
       {pied}
       {regler}
     />
+    <p class="dit" role="status">{etat.seuilA === null ? "" : o("etat.voute")}</p>
   </div>
   <div class="porche" class:foule={foule(etat)} role="group" aria-label={o("porche")}>
     {#each porche as j (j.action.type)}{@render bouton(j)}{/each}
@@ -233,8 +235,18 @@
     font-family: var(--police);
   }
   .nef {
+    position: relative;
     min-width: 0;
     min-height: 0;
+  }
+  /* Pour les seuls lecteurs d'écran : les autres voient la voûte se fermer. */
+  .dit {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    clip-path: inset(50%);
   }
   .porche {
     display: flex;
