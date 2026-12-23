@@ -371,6 +371,7 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
 - **Dessin** : en **SVG**. Huit barres, vingt-huit arcs au plus et une lueur ne demandent pas de Canvas. Et chaque barre reste un élément que le clavier et les lecteurs d'écran atteignent.
 - **Palette** : une pierre sombre, bleu nuit. Les barres ont les couleurs saturées d'un vitrail, une teinte par pupitre. Les arcs sont dorés. Aucune autre strate n'a ces couleurs : la surface est blanc cassé, les caves brunes ; l'atelier est un papier gris-vert au graphite ([fiche](strate-3.md), § 6), et le réseau, une pierre claire, du plomb et de l'eau bleu clair ([fiche](strate-4.md), § 6).
 - **Typographie** : presque aucun texte. Les rares mots (l'aide, les notes des jauges une fois levées) sont en petites capitales espacées, comme des indications sur une partition. **Aucun chiffre**, pas même dans l'aide.
+- **L'indication** : une seule ligne, au bas du pavé, toujours à la même place. Elle dit ce qu'on touche, la barre ou la jauge (§ 11). Le lien de l'aide est au bout.
 - **Mouvement** : vertical et lent. Les barres glissent, elles ne sautent pas.
 - **Jouable sans le son.** Le battement, les arcs, l'éclat et la lueur disent tout ce que dit l'oreille. Le son rend le réglage plus rapide et plus plaisant ; il ne porte aucune information qui manque à l'écran.
 - **Accessibilité** :
@@ -643,6 +644,27 @@ L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les po
   - l'aide : une page courte, écrite comme la première page d'une partition. Elle dit qu'une barre se règle, qu'un chœur juste attire, qu'un rang dérange, et qu'un pupitre terne peut chanter ailleurs. Elle ne nomme aucun rapport, et ne dit rien de la lueur, de la foule, ni du bandeau.
 - **Traces laissées au fond** (strate 8) : pas de phrase. Le dernier accord, dessiné : huit barres et leur voûte, aux hauteurs où le joueur les a tenues. Une ligne : « tenir ».
 - **Aucun texte ne mentionne « creuser ».**
+
+### Dans le code ([#72](https://github.com/DavidGiangiacomo/strates/issues/72))
+
+*Choix tranchés le 23 décembre 2026 : une seule ligne d'indication, au bas du pavé ; une aide dessinée.*
+
+- **Le compte** : 161 mots écrits sur 300, noms d'en bas du réseau compris, hors trace. Un test le garde (`textes.test.ts`).
+- **L'indication** dit la barre qu'on règle et son état (« la voix bleue : presque »), ou la jauge qu'on touche et ce qu'elle fait (« élargir : attirer davantage, et détonner »).
+  - À la souris et au clavier, elle suit la jauge survolée, ou celle qui a le focus. Au doigt, rien ne survole : elle dit trois secondes la jauge touchée, même si elle n'est pas pleine. Un réglage la rend à la barre.
+  - Un éclat de verre, à la couleur du pupitre, dit de quelle barre elle parle. Il est doré pour ce qui concerne tout le chœur.
+  - Le bourdon a sa propre note, « attirer davantage, sans détonner » : son rang est le seul qui ne dérange rien (§ 3).
+  - Les lecteurs d'écran ne la lisent pas : ils ont déjà l'état de chaque barre, et chaque jauge est décrite par sa note.
+- **L'aide**, « avant de chanter », a cinq dessins, chacun sur une indication :
+  - « régler, plus haut, plus bas » ;
+  - « ensemble, juste : attirer des voix » ;
+  - « presque : affiner, sans presser » ;
+  - « élargir, détonner, accorder encore » ;
+  - « terne : chanter ailleurs ».
+- **Rien ne s'y mesure.** Les vitraux de l'aide sont coupés au pied : on n'y lit aucun rapport. La légende des arcs et du battement, c'est elle qui la donne, en dessin ; la nef n'en porte pas.
+- **Les états** sont « juste », « presque », « faux », et « loin » pour une barre qui ne répond à aucune autre. Pendant qu'on la tire, « en silence ». Aucun ne dit de quel côté.
+- **La trace** : un mot, « tenir ». Le dernier accord se dessine au fond ([#109](https://github.com/DavidGiangiacomo/strates/issues/109)).
+- **Reste à faire** : l'opacité des notes et de l'aide, à leur palier ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)). Jusque-là, tout se lit dès l'arrivée.
 
 ## 12. Critère R5
 
