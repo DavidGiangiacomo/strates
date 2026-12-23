@@ -11,7 +11,7 @@ import type {
   ReglageVoix,
   SonStrate,
 } from "../../../noyau/logique/types";
-import { valeurPourPoints } from "../../../noyau/logique/artefacts";
+import { effetsActifs, valeurPourPoints } from "../../../noyau/logique/artefacts";
 import { logique, type ActionChoeur, type EtatChoeur } from "../logique";
 import { deplacer } from "../logique/accords";
 import { creerPupitre, etatInitial } from "../logique/etat";
@@ -21,8 +21,13 @@ import Valeur from "./Valeur.svelte";
 import Vue from "./Vue.svelte";
 
 const commandes: CommandesNoyau = { demanderFouille() {}, ouvrirAide() {}, terminer() {} };
+/** Les objets d'en haut du test, que la strate relit à chaque geste et à chaque tick. */
+let possedes: string[] = [];
 const CTX: ContexteTick = {
-  effets: { multiplicateur: () => 1, niveau: () => null },
+  effets: {
+    multiplicateur: (levier) => effetsActifs(possedes, 5, logique.leviers).multiplicateur(levier),
+    niveau: (id) => effetsActifs(possedes, 5, logique.leviers).niveau(id),
+  },
   emettre: () => {},
 };
 
@@ -31,6 +36,7 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   if (composant) unmount(composant);
   composant = null;
+  possedes = [];
   document.body.innerHTML = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -320,6 +326,71 @@ describe("les Voix venues, à l'écran de fouille", () => {
     expect(dit()).toBe(strate.textes["valeur.presque"]);
     dessiner(1.5e10, 14, true);
     expect(dit()).toBe(strate.textes["valeur.visee"]);
+  });
+});
+
+describe("les objets d'en haut, au pied du bourdon (fiche, § 8)", () => {
+  const poses = () => [...document.querySelectorAll<HTMLElement>(".pavement li")];
+  const agissent = () =>
+    poses()
+      .filter((l) => l.classList.contains("agit"))
+      .map((l) => l.dataset.objet);
+  const avecObjets = (n: number, ...objets: string[]) => {
+    possedes = objets;
+    const partie = monter(accorde(n));
+    partie.avancer(1);
+    return partie;
+  };
+
+  it("sont posés sur le pavement, sans un mot ni un nombre ; sans objet, le pavement est nu", () => {
+    monter(accorde(3));
+    expect(document.querySelector(".pavement")).toBeNull();
+    unmount(composant!);
+    avecObjets(3, "s3-volant", "s3-loupe", "s4-jauge", "s4-compteur");
+    expect(poses().map((l) => l.dataset.objet)).toEqual([
+      "s3-loupe",
+      "s3-volant",
+      "s4-jauge",
+      "s4-compteur",
+    ]);
+    expect(document.querySelector(".pavement")!.textContent!.trim()).toBe("");
+    // C'est l'inventaire du noyau qui les nomme, et lui seul : les lecteurs d'écran le lisent là.
+    expect(document.querySelector(".pavement")!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("s'éclairent quand ils agissent : le bourdon toujours, la tenue quand un pupitre glisse, le repère sur la barre choisie", () => {
+    const { appliquer, attendre } = avecObjets(
+      4,
+      "s3-etau",
+      "s4-carnet",
+      "s4-jauge",
+      "s4-conduite",
+      "s4-compteur",
+    );
+    // Le premier pupitre est choisi dès l'arrivée : ses encoches se voient déjà.
+    expect(agissent()).toEqual(["s4-jauge", "s4-conduite"]);
+    // Un rang : le pupitre glisse, et ce qui tient le retient.
+    cliquer(jauges("rang")[2]!);
+    appliquer();
+    expect(agissent()).toContain("s3-etau");
+    attendre(DUREES_ECOUTE.arrivee + 1);
+    expect(agissent()).not.toContain("s3-etau");
+    // Les noms attendent l'opacité (#101), les objets étranges #118.
+    expect(agissent()).not.toContain("s4-carnet");
+    expect(agissent()).not.toContain("s4-compteur");
+  });
+
+  it("posent leurs encoches sur la barre qu'on règle, et élargissent celle du bourdon", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    const largeur = () =>
+      Number(document.querySelector<SVGElement>(".arete")!.getAttribute("width"));
+    avecObjets(3);
+    const [encoches, mince] = [document.querySelectorAll(".repere").length, largeur()];
+    expect(encoches).toBe(0);
+    unmount(composant!);
+    avecObjets(3, "s3-compte-tours", "s4-jauge", "s4-conduite");
+    expect(document.querySelectorAll(".repere")).toHaveLength(3);
+    expect(largeur()).toBeGreaterThan(mince);
   });
 });
 

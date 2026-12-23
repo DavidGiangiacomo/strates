@@ -200,7 +200,7 @@ export const CATALOGUE: readonly ArtefactDef[] = [
         description:
           "Le débit plein de chaque source se lit avant qu'on la relie. Jamais un goulot.",
       },
-      utile: { description: "Le repère du double, posé d'avance sur chaque barre." },
+      utile: { description: "Le repère d'une fois et demie, posé d'avance sur chaque barre." },
     },
   },
   {
@@ -266,7 +266,7 @@ export const CATALOGUE: readonly ArtefactDef[] = [
     effet: {
       puissant: {
         description:
-          "Les repères du double et d'une fois et demie, posés d'avance sur chaque barre.",
+          "Les repères d'un quart de plus et de deux fois et demie, posés d'avance sur chaque barre.",
       },
       utile: { description: "La caisse prévue à la prochaine échéance." },
     },

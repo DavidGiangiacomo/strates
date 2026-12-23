@@ -186,7 +186,8 @@ interface EtatChoeur {
   seuilA: number | null;         // valeur de `temps` au seuil
   tenues: number[];              // secondes tenues par chaque rapport juste, jusqu'à 5 : son repère
   aLoeil: number[];              // les rapports approchés du premier lâcher (§ 7)
-  multiplicateurs: { bourdon: number; tenue: number }; // artefacts, relus à chaque tick
+  objets: string[];              // les objets d'en haut qui agissent ici (§ 8), relus à chaque tick
+  multiplicateurs: { bourdon: number; tenue: number }; // ce qu'ils multiplient, relu à chaque tick
   gestes: { achats: number; lachers: number; crans: number; chutes: number }; // pour la recette
   alea: EtatAlea;                // les entrées et les glissements
 }
@@ -199,7 +200,7 @@ type ActionChoeur =
   | { type: "orgue" };
 ```
 
-- **Le code** : `src/strates/s5-choeur/logique/`. Les objets d'en haut y ajouteront leur part de l'état ([#87](https://github.com/DavidGiangiacomo/strates/issues/87)).
+- **Le code** : `src/strates/s5-choeur/logique/`.
 - **`tick(dt)`** ajoute les Voix venues, fait avancer les retours, les repères et la lueur. Tout achat remet la lueur à zéro. Entre deux actions, la production ne change qu'au retour d'un pupitre : le pas est coupé à ce moment-là.
 - **`pasMax`** vaut 1 s.
 - **`regler`** borne la hauteur entre 1 et 4,2. Tant que le joueur tient la barre, la vue la déplace seule : une action part au lâcher, une à chaque cran.
@@ -365,8 +366,8 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
   - **Les joints du mur** : la nef est bâtie en assises, chacune haute comme le bourdon. Le double est au deuxième joint, le triple au troisième. Ils donnent à l'œil une unité, sans nommer un rapport : entre deux joints, il estime encore. Le jouet les a rendus nécessaires (§ 12).
   - **Le pied** de chaque barre porte sa jauge de rang et, sur la barre choisie, les deux boutons du réglage fin. Un pupitre qui s'écoute porte un anneau au sommet.
   - **Le porche**, à droite : les Voix qui attendent, et les jauges du prochain pupitre, de la prochaine écoute et du point d'orgue. Sur un téléphone, il passe sous la nef.
-  - **Les repères** (§ 7) : de fines encoches sur la barre qu'on règle, aux hauteurs des rapports déjà tenus.
-  - **Le pavement** : au pied des barres, des tablettes d'argile jointes, face contre terre. Un détail, qu'aucun texte ne relève (§ 2).
+  - **Les repères** (§ 7) : de fines encoches sur la barre qu'on règle, aux hauteurs des rapports déjà tenus, et de ceux que posent deux objets d'en haut (§ 8).
+  - **Le pavement** : au pied des barres, des tablettes d'argile jointes, face contre terre. Un détail, qu'aucun texte ne relève (§ 2). Les objets d'en haut y sont posés, au pied du bourdon (§ 8).
 - **Dessin** : en **SVG**. Huit barres, vingt-huit arcs au plus et une lueur ne demandent pas de Canvas. Et chaque barre reste un élément que le clavier et les lecteurs d'écran atteignent.
 - **Palette** : une pierre sombre, bleu nuit. Les barres ont les couleurs saturées d'un vitrail, une teinte par pupitre. Les arcs sont dorés. Aucune autre strate n'a ces couleurs : la surface est blanc cassé, les caves brunes ; l'atelier est un papier gris-vert au graphite ([fiche](strate-3.md), § 6), et le réseau, une pierre claire, du plomb et de l'eau bleu clair ([fiche](strate-4.md), § 6).
 - **Typographie** : presque aucun texte. Les rares mots (l'aide, les notes des jauges une fois levées) sont en petites capitales espacées, comme des indications sur une partition. **Aucun chiffre**, pas même dans l'aide.
@@ -444,7 +445,7 @@ Ce qui peut être opaque sans nombres, ce sont les mots, et les encoches :
 | les noms : le pupitre, le rang, l'écoute, le point d'orgue | des signes sans légende | chacun à son premier achat | le doigt qui montre, le regard qui grossit | oui |
 | les rôles : ce que font les jauges | aucune note | chacun à son premier achat | le doigt qui montre | oui |
 | l'arc et le battement | ils se voient, sans légende | le premier arc tenu cinq secondes | le doigt qui montre | oui |
-| les repères : une encoche par rapport juste | aucun | un rapport juste tenu cinq secondes laisse le sien | ce qui monte : le double, une fois et demie ; la vanne qui compte : le double | **non** |
+| les repères : une encoche par rapport juste | aucun | un rapport juste tenu cinq secondes laisse le sien | la vanne qui compte : une fois et demie ; ce qui monte : un quart de plus, deux fois et demie | **non** |
 
 - **Un repère** est une encoche sur la barre qu'on règle, à la hauteur d'un rapport déjà tenu, par rapport au bourdon et à la dernière barre touchée. Neuf rapports, neuf repères. Ils se voient même pendant qu'on tire la barre. Ils ne règlent rien : ils disent où chercher, et le chœur répond au lâcher.
 - **Le délai ne donne pas les repères** : il dit ce que sont les choses, il ne dit pas où poser les barres.
@@ -480,12 +481,12 @@ Ce qui peut être opaque sans nombres, ce sont les mots, et les encoches :
 
 ## 8. Artefacts reçus
 
-Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des caves **décoratifs** ; ceux de la surface sont des cailloux. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) : leurs effets suivent la réception par famille ci-dessous, et seront codés par [#87](https://github.com/DavidGiangiacomo/strates/issues/87).
+Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des caves **décoratifs** ; ceux de la surface sont des cailloux. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) : leurs effets suivent la réception par famille ci-dessous. Les multiplicateurs et les repères sont codés ([#87](https://github.com/DavidGiangiacomo/strates/issues/87)) ; les raccourcis viendront avec l'opacité ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)), et les effets uniques avec [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
 
 | Famille d'effet | Réception dans le chœur |
 |---|---|
 | multiplicateur | **levier principal `bourdon`** : l'ampleur du bourdon × m. **Levier secondaire `tenue`** : un pupitre détonne m fois moins loin. Dès l'arrivée. |
-| affichage | des repères posés d'avance : ceux du double et d'une fois et demie pour un objet puissant, celui du double seul pour un objet utile |
+| affichage | des repères posés d'avance, entre les joints du mur : deux pour un objet puissant, un seul pour un objet utile |
 | raccourci | les noms et les rôles levés à l'arrivée, sans attendre le délai (§ 7) |
 | unique | au cas par cas, au seuil |
 
@@ -495,12 +496,12 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 |---|---|---|
 | le grave qui dure | le réseau | levier `bourdon` × 1,4 |
 | ce qui tient | le réseau | levier `tenue` × 1,5 |
-| ce qui monte | le réseau | les repères du double et d'une fois et demie, posés d'avance |
+| ce qui monte | le réseau | les repères d'un quart de plus et de deux fois et demie, posés d'avance |
 | le doigt qui montre | le réseau | les noms et les rôles levés à l'arrivée |
 | le battement sec | le réseau | au seuil, les Voix venues s'inscrivent une fois dans la nef, en sceaux, puis s'effacent : le seul nombre du chœur, quand plus rien n'est à régler |
 | la roue qui retient | l'atelier | levier `bourdon` × 1,25 |
 | le collier qui serre | l'atelier | levier `tenue` × 1,25 |
-| la vanne qui compte | l'atelier | le repère du double, posé d'avance |
+| la vanne qui compte | l'atelier | le repère d'une fois et demie, posé d'avance |
 | le regard qui grossit | l'atelier | les noms levés à l'arrivée : les pupitres, le rang, l'écoute et le point d'orgue |
 | la conduite qui chante | l'atelier | au seuil, un stylet sur l'argile, entendu une fois |
 
@@ -508,6 +509,11 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 - **`bourdon`** : la première barre est plus large. Avec les objets d'un jeu correct (× 1,75), elle a d'avance l'épaisseur d'un rang et demi, et elle la garde.
 - **`tenue`** : un pupitre qui détonne glisse moins loin. À × 1,88, de 13 à 21 cents au lieu de 25 à 40 : l'affinage est deux fois plus court, et une fois sur cinq la paire reste juste. La lueur, elle, retombe quand même.
 - **Ce que le joueur lit** : l'objet est posé au pied du bourdon, sur le pavement, et s'éclaire quand il agit. Son nom ne paraît que dans l'inventaire du noyau.
+
+**Pourquoi ces trois repères.** *Choix tranché le 23 décembre 2026.* La première version posait le double, et le double avec une fois et demie. Depuis, le jouet a donné des joints au mur (§ 6) : ils montrent déjà le double, le triple et le quadruple, et la vanne qui compte n'aurait plus servi à rien.
+- Les trois repères tombent entre les joints, là où l'œil n'a pas d'appui.
+- Ils sont différents : qui a emporté les deux objets a trois repères.
+- Celui d'une fois et demie sert dès l'arrivée : c'est la place du deuxième pupitre, qui chante d'abord un peu trop haut.
 
 **Pourquoi le bourdon, et pas tout le chœur.** Les prix de la strate sont fixes : un multiplicateur sur toutes les Voix la raccourcit presque d'autant. En simulation, × 2,5 sur tout le chœur ramène la strate à une heure environ. Le bourdon porte environ un tiers du chœur, parce qu'il est juste avec tous : le renforcer aide franchement, sans emporter la strate.
 
@@ -518,12 +524,21 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 - **Durée** : avec les objets d'un jeu correct, × 1,75 (la roue qui retient et le grave qui dure), la strate dure 1 h 53, et 1 h 51 avec le levier `tenue`. C'est la cible de 2 heures.
 - **Le levier `tenue`** ne touche pas aux Voix, et ne fait gagner que deux minutes : il épargne des gestes.
 - **Les objets ne rapportent pas de points** : 14 avec ou sans (§ 9). Ils rapportent du temps.
-- **Les repères posés d'avance** retirent le double, ou le double et une fois et demie, des rapports que l'acte « à l'œil » peut compter. Il en reste sept, et il en faut trois.
+- **Les repères posés d'avance** retirent leurs rapports de ceux que l'acte « à l'œil » peut compter : trois au plus. Il en reste six, et il en faut trois. En simulation, avec les deux objets, le joueur naturel en approche encore trois dans onze parties sur douze ; sans objet, trois ou quatre.
+- **Le joueur réflexe** n'atteint pas le seuil, même avec les dix objets de l'atelier et du réseau (I4).
 - **I2** : le noyau plafonne le produit des multiplicateurs à × 4. Au plafond, tout sur le bourdon, la strate dure encore 1 h 15.
 - **I5** : toute la simulation du § 4 est faite **sans aucun artefact**. Le joueur naturel finit en 2 h 18, le distrait en 2 h 50, le prudent en 2 h 42, sous les 3 h 15. À la précision mesurée au jouet, ces deux-là dépassent (§ 4). Un accord pauvre et jamais revu peut dépasser ; revu, même tard, il ne dépasse plus (§ 4).
 - **Les noms d'en bas** : un peuple qui n'écrit pas ne peut pas noter « les chanteurs ont compris la roue chaude ». Les noms sont ceux du catalogue, que la strate dit au noyau par `nommes()` : le grave qui dure, ce qui tient, ce qui monte, le doigt qui montre, le battement sec.
 - **Les ornements** : les objets des caves, décoratifs, n'ont pas de place dans la nef. L'inventaire les montre.
 - Les effets uniques ne doivent ni accorder un pupitre à la place du joueur, ni tenir l'accord pour lui.
+
+### Dans le code ([#87](https://github.com/DavidGiangiacomo/strates/issues/87))
+
+- **La logique** : `etat.objets` garde les objets qui agissent ici, relus à chaque tick. L'état passe en version 2. `REPERES_POSES` (`logique/regles.ts`) donne les repères de chacun ; ils s'ajoutent à ceux qu'on a tenus, sans se confondre avec eux. La strate nomme les cinq objets du réseau (`nommes()`).
+- **Sur le pavement** (`vue/objets.ts`) : sous la jauge du bourdon, là où les autres barres ont leurs deux boutons, chaque objet est un petit signe, un par effet : une barre large, deux mors, une encoche, un œil, une onde. Les signes sont provisoires, jusqu'à la direction artistique ([#86](https://github.com/DavidGiangiacomo/strates/issues/86)).
+- **Il s'éclaire quand il agit** : toujours pour le bourdon ; quand un pupitre glisse pour la tenue ; quand ses encoches se voient pour un repère. L'œil et l'onde restent éteints jusqu'à [#101](https://github.com/DavidGiangiacomo/strates/issues/101) et [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
+- **Un lecteur d'écran** ne les lit pas là : l'inventaire du noyau les nomme et les décrit.
+- **La barre du bourdon** s'élargit du multiplicateur comme elle le ferait de rangs en plus.
 
 ## 9. Valeur convertible
 
