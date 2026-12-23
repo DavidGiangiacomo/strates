@@ -2,8 +2,8 @@
   // Le chœur (docs/strates/strate-5.md, § 3 et § 6). La nef occupe l'écran : un vitrail par pupitre,
   // qu'on vise puis qu'on affine. Au pied de chacun, sur le pavé, la jauge de son prochain rang. Au
   // porche, à droite, ou sous la nef sur un écran étroit, ceux qui attendent, et ce qu'on peut faire
-  // d'eux : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Aucun nombre, nulle
-  // part, pas même pour un lecteur d'écran.
+  // d'eux : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Au bas du pavé, une
+  // seule ligne dit ce qu'on touche. Aucun nombre, nulle part, pas même pour un lecteur d'écran.
   import { onMount } from "svelte";
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
@@ -16,6 +16,7 @@
     type EtatChoeur,
   } from "../logique";
   import { AMPLEUR_RANG, LUEUR, PUPITRES } from "../logique/regles";
+  import Aide from "./Aide.svelte";
   import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
   import Nef from "./Nef.svelte";
   import { flammes } from "./flammes";
@@ -23,7 +24,7 @@
   import Porche from "./Porche.svelte";
   import { VARIABLES, VITRAUX } from "./theme";
 
-  let { etat, agir, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
+  let { etat, agir, noyau, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
 
   // Pendant la remontée, la nef se montre, et rien ne s'y fait.
   const actif = $derived(mode === "jeu");
@@ -54,7 +55,9 @@
   const ensemble = $derived(accord(etat));
 
   function regler(pupitre: number, hauteur: number, geste: "lacher" | "cran" | "tirer"): void {
-    if (!actif || geste === "tirer") return;
+    if (!actif) return;
+    touchee = null;
+    if (geste === "tirer") return;
     posees[pupitre] = hauteur;
     agir({ type: "regler", pupitre, hauteur, geste });
     ecouter(pupitre, DUREES_ECOUTE.geste);
@@ -114,6 +117,49 @@
       ecouter(j.action.pupitre, DUREES_ECOUTE.arrivee);
       glisse = DUREES_ECOUTE.arrivee;
     }
+  }
+
+  // ——— L'indication (§ 11) : la jauge qu'on touche, ou sinon la barre qu'on règle, et son état
+
+  let touchee = $state<Placer | null>(null);
+  /** Au doigt, rien ne survole : ce qu'on a touché se dit pendant quelques secondes. */
+  let dite = 0;
+  const DITE = 3;
+  function toucher(action: Placer, secondes = 0): void {
+    touchee = action;
+    dite = secondes;
+  }
+  /** Une jauge qui n'est plus là ne se dit plus. */
+  const jaugeDite = $derived.by(() => {
+    const t = touchee;
+    if (!actif || t === null || tiree !== null) return null;
+    return t.type === "rang"
+      ? jauge(t, t.pupitre)
+      : (porche.find((j) => j.action.type === t.type) ?? null);
+  });
+  const noteDe = ({ action }: Jauge) =>
+    action.type === "rang" && action.pupitre === 0 ? "note.bourdon" : `note.${action.type}`;
+  const NOTES = ["note.rang", "note.bourdon", "note.pupitre", "note.ecoute", "note.orgue"] as const;
+
+  // ——— L'aide (§ 11) : cinq dessins, posés devant le mur. L'ouvrir est noté, pour l'acte « sans aide »
+
+  let aideOuverte = $state(false);
+  let lienAide: HTMLButtonElement | undefined = $state();
+  let pageAide: HTMLElement | undefined = $state();
+  function ouvrirAide(): void {
+    aideOuverte = true;
+    noyau.ouvrirAide();
+  }
+  function refermerAide(): void {
+    aideOuverte = false;
+    lienAide?.focus();
+  }
+  // À l'ouverture, le focus va à la page : la lecture commence par son titre.
+  $effect(() => {
+    if (aideOuverte) pageAide?.focus();
+  });
+  function echapper(e: KeyboardEvent): void {
+    if (e.key === "Escape" && aideOuverte) refermerAide();
   }
 
   // Un pupitre entre : c'est lui qu'on règle, et qu'on entend.
@@ -185,6 +231,7 @@
     const pas = 0.1;
     const horloge = setInterval(() => {
       if (glisse > 0) glisse -= pas;
+      if (dite > 0 && (dite -= pas) <= 0) touchee = null;
       if (reste <= 0) return;
       reste -= pas;
       if (reste <= 0) ecoute = { genre: "repos" };
@@ -210,6 +257,8 @@
     ].join(", ");
 </script>
 
+<svelte:window onkeydown={echapper} />
+
 {#snippet bouton(j: Jauge)}
   <button
     type="button"
@@ -218,10 +267,16 @@
     data-geste={j.action.type}
     data-pupitre={j.pupitre}
     aria-label={etiquette(j)}
+    aria-describedby={noteDe(j)}
     aria-disabled={!actif || j.plein < 1}
     style:--part={j.plein}
     style:--teinte={j.pupitre === undefined ? "var(--or)" : VITRAUX[j.pupitre]}
     onclick={() => placer(j)}
+    onpointerenter={(e) => e.pointerType === "mouse" && toucher(j.action)}
+    onpointerleave={(e) => e.pointerType === "mouse" && (touchee = null)}
+    onpointerdown={(e) => e.pointerType !== "mouse" && toucher(j.action, DITE)}
+    onfocus={(e) => e.currentTarget.matches(":focus-visible") && toucher(j.action)}
+    onblur={() => (touchee = null)}
   >
     {#if j.action.type === "rang"}
       <!-- Une barre qui s'élargit. -->
@@ -249,6 +304,34 @@
   {/if}
 {/snippet}
 
+{#snippet indication(etatBarre: string)}
+  <div class="indication">
+    <!-- Les lecteurs d'écran ont déjà ces mots, sur chaque barre et sur chaque jauge. -->
+    <p aria-hidden="true" data-test="indication">
+      {#if jaugeDite}
+        <i
+          style:background={jaugeDite.pupitre === undefined
+            ? "var(--or)"
+            : VITRAUX[jaugeDite.pupitre]}
+        ></i>
+        {o(`geste.${jaugeDite.action.type}`)} : <span>{o(noteDe(jaugeDite))}</span>
+      {:else if actif && choisie !== null && etatBarre}
+        <i style:background={VITRAUX[choisie]}></i>
+        {noms[choisie]} : <span>{etatBarre}</span>
+      {/if}
+    </p>
+    <button
+      type="button"
+      class="lien-aide"
+      bind:this={lienAide}
+      aria-expanded={aideOuverte}
+      aria-controls="aide-choeur"
+      onclick={() => (aideOuverte ? refermerAide() : ouvrirAide())}
+      data-test="lien-aide">{o("aide")}</button
+    >
+  </div>
+{/snippet}
+
 <section class="choeur" style={VARIABLES} aria-label={o("nef")}>
   <div class="nef">
     <Nef
@@ -264,6 +347,7 @@
       {noms}
       {mots}
       {pied}
+      {indication}
       {regler}
       valider={(i) => {
         const j = jauge({ type: "rang", pupitre: i }, i);
@@ -273,6 +357,22 @@
     <p class="dit" role="status">
       {etat.seuilA !== null ? o("etat.voute") : plein ? o("etat.plein") : ""}
     </p>
+    {#each NOTES as note (note)}<span id={note} hidden>{o(note)}</span>{/each}
+    {#if aideOuverte}
+      <div
+        class="aide"
+        id="aide-choeur"
+        bind:this={pageAide}
+        tabindex="-1"
+        role="dialog"
+        aria-labelledby="aide-titre"
+        data-test="aide"
+      >
+        <h2 id="aide-titre">{o("aide.titre")}</h2>
+        <Aide {o} />
+        <button type="button" class="refermer" onclick={refermerAide}>{o("aide.fermer")}</button>
+      </div>
+    {/if}
   </div>
   <div class="porche" role="group" aria-label={o("porche")}>
     <div class="dehors"><Porche nombre={attendent} /></div>
@@ -412,7 +512,104 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  /* Une marche au bas du pavé : une seule ligne, et le lien de l'aide. Sa hauteur ne change jamais, pour
+     que la nef ne bouge pas quand les mots changent. */
+  .indication {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 12px;
+    border-top: 2px solid var(--moulure);
+    background: var(--nuit);
+  }
+  .indication,
+  .aide {
+    font-variant-caps: small-caps;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+  }
+  .indication p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--craie-pale);
+  }
+  .indication span {
+    color: var(--craie);
+  }
+  /* Un éclat du verre dont on parle. */
+  .indication i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    transform: rotate(45deg);
+  }
+  .lien-aide,
+  .refermer {
+    padding: 4px 6px;
+    border: 0;
+    background: none;
+    color: var(--craie-pale);
+    font: inherit;
+    font-variant-caps: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+  .lien-aide {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .lien-aide:focus-visible,
+  .refermer:focus-visible {
+    outline: 2px solid var(--craie);
+    outline-offset: 2px;
+  }
+  .aide {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    z-index: 2;
+    box-sizing: border-box;
+    width: min(56rem, calc(100% - 24px));
+    max-height: calc(100% - 32px);
+    padding: 16px 20px;
+    overflow-y: auto;
+    border: 4px solid var(--moulure);
+    background: var(--pierre);
+    outline: none;
+    transform: translateX(-50%);
+  }
+  .aide h2 {
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+  .refermer {
+    margin-top: 16px;
+    padding: 6px 12px;
+    border: 1px solid var(--craie-pale);
+    border-radius: 3px;
+    color: var(--craie);
+  }
   @media (max-width: 700px) {
+    /* Deux lignes au plus, à la même place. */
+    .indication {
+      height: 36px;
+      padding: 0 8px;
+      gap: 6px;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+    .aide {
+      top: 8px;
+      max-height: calc(100% - 16px);
+      padding: 10px 12px;
+      font-size: 0.875rem;
+      letter-spacing: 0.06em;
+    }
     .choeur {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;

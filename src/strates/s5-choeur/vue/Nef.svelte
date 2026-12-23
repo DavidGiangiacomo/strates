@@ -27,7 +27,7 @@
     /** Elle s'écoute : un anneau à son sommet. */
     ecoute?: boolean;
   }
-  /** Ce que la nef dit aux lecteurs d'écran : l'état d'une barre, jamais de quel côté. */
+  /** Ce que la nef dit en mots : l'état d'une barre, jamais de quel côté. */
   export interface Mots {
     haut: string;
     bas: string;
@@ -65,6 +65,7 @@
     travees = barres.length,
     cle = null,
     pied,
+    indication,
     regler,
     valider,
   }: {
@@ -92,6 +93,8 @@
     cle?: "ouverte" | "fermee" | null;
     /** Ce que porte le pied d'une barre, au-dessus des deux boutons. */
     pied?: Snippet<[number]>;
+    /** La ligne au bas du pavé ; elle reçoit l'état de la barre choisie, en un mot. */
+    indication?: Snippet<[string]>;
     regler: (barre: number, hauteur: number, geste: "lacher" | "cran" | "tirer") => void;
     /** Entrée, sur une barre : ce que fait la jauge de son pied. */
     valider?: (barre: number) => void;
@@ -362,7 +365,7 @@
     return { destroy: () => noeud.removeEventListener("wheel", surMolette) };
   }
 
-  /** L'état d'une barre, en un mot, pour les lecteurs d'écran : jamais de quel côté. */
+  /** L'état d'une barre, en un mot : jamais de quel côté. */
   const enMots = (i: number) =>
     i === muette
       ? mots.tiree
@@ -623,12 +626,13 @@
       </div>
     {/each}
   </div>
+  {@render indication?.(choisie !== null && barres[choisie] ? enMots(choisie) : "")}
 </div>
 
 <style>
   .nef {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     height: 100%;
     user-select: none;
     -webkit-user-select: none;
@@ -789,6 +793,8 @@
     position: relative;
     display: grid;
     min-height: 100px;
+    /* La lueur du dernier vitrail ne déborde pas de l'écran. */
+    overflow-x: clip;
     background: var(--pave);
   }
   .pied > div {

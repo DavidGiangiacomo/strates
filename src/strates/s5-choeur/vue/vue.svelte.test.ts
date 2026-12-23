@@ -23,7 +23,13 @@ import { DESSINS, roleDe } from "./objets";
 import Valeur from "./Valeur.svelte";
 import Vue from "./Vue.svelte";
 
-const commandes: CommandesNoyau = { demanderFouille() {}, ouvrirAide() {}, terminer() {} };
+/** Combien de fois l'aide a été ouverte, telles que le noyau les note. */
+let aides = 0;
+const commandes: CommandesNoyau = {
+  demanderFouille() {},
+  ouvrirAide: () => void (aides += 1),
+  terminer() {},
+};
 /** Les objets d'en haut du test, que la strate relit à chaque geste et à chaque tick. */
 let possedes: string[] = [];
 const CTX: ContexteTick = {
@@ -40,6 +46,7 @@ afterEach(() => {
   if (composant) unmount(composant);
   composant = null;
   possedes = [];
+  aides = 0;
   document.body.innerHTML = "";
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -330,6 +337,119 @@ describe("les Voix venues, à l'écran de fouille", () => {
     expect(dit()).toBe(strate.textes["valeur.presque"]);
     dessiner(1.5e10, 14, true);
     expect(dit()).toBe(strate.textes["valeur.visee"]);
+  });
+});
+
+describe("l'indication, au bas du pavé (fiche, § 11)", () => {
+  const dit = () =>
+    document.querySelector("[data-test=indication]")!.textContent!.trim().replace(/\s+/g, " ");
+  const pointer = (e: Element, type: string, pointerType = "mouse", clientY = 0) => {
+    e.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, clientY }));
+    flushSync();
+  };
+
+  it("dit la barre qu'on règle et son état, jamais de quel côté", () => {
+    const { appliquer, avancer } = monter(accorde(3));
+    expect(dit()).toBe("la voix bleue : juste");
+    touche(barre(1), "ArrowUp", true);
+    touche(barre(1), "ArrowUp", true);
+    appliquer();
+    avancer(1);
+    expect(dit()).toBe("la voix bleue : presque");
+    barre(2).focus();
+    flushSync();
+    expect(dit()).toMatch(/^la voix verte : /);
+    pointer(barre(2), "pointerdown", "mouse", 200);
+    pointer(barre(2), "pointermove", "mouse", 120);
+    expect(dit()).toBe("la voix verte : en silence");
+  });
+
+  it("dit ce que fait la jauge qu'on survole, puis revient à la barre", () => {
+    monter(accorde(4));
+    pointer(jauges("rang")[2]!, "pointerenter");
+    expect(dit()).toBe("élargir : attirer davantage, et détonner");
+    pointer(jauges("rang")[2]!, "pointerleave");
+    pointer(jauges("rang")[0]!, "pointerenter");
+    expect(dit()).toBe("élargir : attirer davantage, sans détonner");
+    pointer(jauges("rang")[0]!, "pointerleave");
+    for (const geste of ["pupitre", "ecoute"]) {
+      pointer(jauges(geste)[0]!, "pointerenter");
+      expect(dit()).toBe(`${strate.textes[`geste.${geste}`]} : ${strate.textes[`note.${geste}`]}`);
+      pointer(jauges(geste)[0]!, "pointerleave");
+    }
+    expect(dit()).toBe("la voix bleue : juste");
+  });
+
+  it("au doigt, la dit trois secondes, ou jusqu'au réglage suivant", () => {
+    const { attendre } = monter(accorde(4));
+    pointer(jauges("pupitre")[0]!, "pointerdown", "touch");
+    pointer(jauges("pupitre")[0]!, "pointerleave", "touch");
+    attendre(2);
+    expect(dit()).toMatch(/^faire entrer/);
+    attendre(1.5);
+    expect(dit()).toMatch(/^la voix bleue/);
+    pointer(jauges("pupitre")[0]!, "pointerdown", "touch");
+    touche(barre(1), "ArrowUp");
+    expect(dit()).toMatch(/^la voix bleue/);
+  });
+
+  it("oublie une jauge qui n'est plus là, et se tait pendant la remontée", () => {
+    const { appliquer } = monter(accorde(8));
+    pointer(jauges("orgue")[0]!, "pointerenter");
+    expect(dit()).toBe("le point d'orgue : tenir, sans presser");
+    cliquer(jauges("orgue")[0]!);
+    appliquer();
+    expect(dit()).toMatch(/^la voix bleue/);
+    unmount(composant!);
+    monter(accorde(8), "remontee");
+    expect(dit()).toBe("");
+  });
+
+  it("se lit aussi au lecteur d'écran : chaque jauge a sa note", () => {
+    monter(accorde(8));
+    const toutes = ["rang", "ecoute", "orgue"].flatMap(jauges);
+    expect(toutes.length).toBeGreaterThan(8);
+    for (const j of toutes) {
+      const note = document.getElementById(j.getAttribute("aria-describedby")!);
+      expect(note?.textContent, j.dataset.geste).toBeTruthy();
+    }
+  });
+});
+
+describe("l'aide (fiche, § 11)", () => {
+  const page = () => document.querySelector<HTMLElement>("[data-test=aide]");
+  const lien = () => document.querySelector<HTMLButtonElement>("[data-test=lien-aide]")!;
+
+  it("s'ouvre d'un lien, se note, prend le focus, et se referme par Échap ou par son bouton", () => {
+    monter(accorde(3));
+    expect([page(), aides]).toEqual([null, 0]);
+    cliquer(lien());
+    expect(aides).toBe(1);
+    expect(document.activeElement).toBe(page());
+    expect(lien().getAttribute("aria-expanded")).toBe("true");
+    touche(document.body, "Escape");
+    expect(page()).toBeNull();
+    expect(document.activeElement).toBe(lien());
+    cliquer(lien());
+    cliquer(page()!.querySelector(".refermer")!);
+    expect([page(), aides]).toEqual([null, 2]);
+  });
+
+  it("a cinq dessins, chacun sur son indication, sans un nombre ni un rapport à mesurer", () => {
+    monter(accorde(3));
+    cliquer(lien());
+    const dessins = [...page()!.querySelectorAll<HTMLElement>("[data-dessin]")];
+    expect(dessins.map((d) => d.textContent!.trim())).toEqual(
+      ["regler", "juste", "presque", "elargir", "terne"].map((c) => strate.textes[`aide.${c}`]),
+    );
+    expect(page()!.textContent).not.toMatch(/\d|\?/);
+    // Les vitraux sont coupés au bas du dessin : on ne voit jamais leur pied, donc jamais leur hauteur.
+    for (const v of page()!.querySelectorAll(".verre")) {
+      expect(Number(v.getAttribute("y")) + Number(v.getAttribute("height"))).toBe(90);
+    }
+    for (const svg of page()!.querySelectorAll("svg")) {
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 });
 

@@ -326,7 +326,7 @@ Environ 5 000 mots pour tout le jeu (§2). Chaque fiche reprend son budget dans 
 | 2 · Les caves | 750 | le registre, les notes en marge, l'aide ; 741 écrits, rations comprises |
 | 3 · L'atelier | 700 | la nomenclature et les légendes du plan ; 430 écrits |
 | 4 · Le réseau | 600 | le carnet de relevés et la légende du schéma ; 359 écrits |
-| 5 · Le chœur | 300 | des indications, et pas une phrase |
+| 5 · Le chœur | 300 | des indications, et pas une phrase ; 161 écrits |
 | 6 · La dette | 850 | le livre de comptes : la strate la plus longue ; 518 écrits |
 | 7 · Le lit | 100 | les quatre phrases du jeu, et l'interface |
 | 8 · Le fond | 350 | les traces des sept couches, et leurs variantes |
@@ -365,6 +365,7 @@ Jamais de résumé de la civilisation, d'indice, ni de « vous ». Les lignes «
 - **Les textes du lit** ([#92](https://github.com/DavidGiangiacomo/strates/issues/92)) : faits ([fiche](strates/strate-7.md), § 11). Les quatre phrases du § 8, sans variante selon la dette, et une aide en quatre légendes, dans un budget de 100 mots, dont 86 écrits.
 - **Les textes de la dette** ([#74](https://github.com/DavidGiangiacomo/strates/issues/74)) : faits ([fiche](strates/strate-6.md), § 11). Le livre de comptes, ses deux fins mot pour mot celles du § 7, l'annonce de l'absence en tête du livre, et les « Usages du livre », une aide qui constate sans conseiller. Les gages s'éveillent sous leur nom d'en bas (§ 6), et les traces suivent le § 5. 509 mots écrits sur 850, puis 513 avec l'opacité ([#104](https://github.com/DavidGiangiacomo/strates/issues/104)), et 518 avec la direction artistique ([#89](https://github.com/DavidGiangiacomo/strates/issues/89)).
 - **Les textes du réseau** ([#70](https://github.com/DavidGiangiacomo/strates/issues/70)) : faits ([fiche](strates/strate-4.md), § 11). Le carnet de relevés, une ligne par fait, et la « Notice du réseau », qui constate les règles sans dire où chercher le goulot. Le quatrième bassin ne se nomme citerne qu'une fois trouvé (§ 3). Les traces suivent le § 5. 350 mots écrits sur 600, noms d'en bas compris ; 354 avec le débit plein des objets ([#84](https://github.com/DavidGiangiacomo/strates/issues/84)) ; 359 avec ce que les lecteurs d'écran disent des nœuds ([#83](https://github.com/DavidGiangiacomo/strates/issues/83)).
+- **Les textes du chœur** ([#72](https://github.com/DavidGiangiacomo/strates/issues/72)) : faits ([fiche](strates/strate-5.md), § 11). Des indications, sans un nombre ni un nom d'intervalle : une seule ligne au bas de la nef, qui dit ce qu'on touche, et une aide en cinq dessins, « avant de chanter ». La trace suit le § 5 : le dernier accord, et « tenir ». 161 mots écrits sur 300, noms d'en bas compris.
 - **Les traces du fond** ([#109](https://github.com/DavidGiangiacomo/strates/issues/109)) : les § 5 et 7.
 
 ## 12. Questions ouvertes
