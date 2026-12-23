@@ -15,9 +15,10 @@
     type ActionChoeur,
     type EtatChoeur,
   } from "../logique";
-  import { LUEUR, PUPITRES } from "../logique/regles";
+  import { AMPLEUR_RANG, LUEUR, PUPITRES } from "../logique/regles";
   import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
   import Nef from "./Nef.svelte";
+  import { roleDe, SIGNES, type Role } from "./objets";
   import { VARIABLES, VITRAUX } from "./theme";
 
   let { etat, agir, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
@@ -37,11 +38,13 @@
     void etat.temps;
     posees = {};
   });
+  const LARGEUR_RANG = Math.log(AMPLEUR_RANG);
   const barres = $derived(
     etat.pupitres.map((p, id) => ({
       id,
       hauteur: posees[id] ?? p.hauteur,
-      rangs: p.rangs,
+      // Ce que les objets donnent au bourdon se voit comme des rangs de plus (§ 8).
+      rangs: p.rangs + (id === 0 ? Math.log(etat.multiplicateurs.bourdon) / LARGEUR_RANG : 0),
       ecoute: p.ecoute,
     })),
   );
@@ -93,6 +96,7 @@
     if (j.action.type === "rang" && j.action.pupitre > 0) {
       choisie = j.action.pupitre;
       ecouter(j.action.pupitre, DUREES_ECOUTE.arrivee);
+      glisse = DUREES_ECOUTE.arrivee;
     }
   }
 
@@ -107,6 +111,25 @@
     }
     presents = n;
   });
+
+  // ——— Les objets d'en haut, sur le pavement (§ 8) : chacun s'éclaire quand il agit
+
+  /** Les secondes qui restent à montrer le dernier glissement. */
+  let glisse = $state(0);
+  const agit = $derived<Record<Role, boolean>>({
+    bourdon: true,
+    tenue: glisse > 0,
+    repere: actif && choisie !== null && choisie > 0,
+    // Les noms levés viendront avec l'opacité (#101), les objets étranges avec #118.
+    nom: false,
+    etrange: false,
+  });
+  const objets = $derived(
+    etat.objets.flatMap((id) => {
+      const role = roleDe(id);
+      return role ? [{ id, role }] : [];
+    }),
+  );
 
   // ——— Le son : on entend ce qu'on règle, et l'accord quand il se pose (§ 6)
 
@@ -145,6 +168,7 @@
     // Une barre qu'on vient de régler s'éteint d'elle-même : deux heures de notes tenues fatiguent.
     const pas = 0.1;
     const horloge = setInterval(() => {
+      if (glisse > 0) glisse -= pas;
       if (reste <= 0) return;
       reste -= pas;
       if (reste <= 0) ecoute = { genre: "repos" };
@@ -197,6 +221,16 @@
 {#snippet pied(i: number)}
   {@const j = jauge({ type: "rang", pupitre: i }, i)}
   {#if j}{@render bouton(j)}{/if}
+  {#if i === 0 && objets.length > 0}
+    <!-- L'inventaire les nomme : ici, ce ne sont que des choses posées là. -->
+    <ul class="pavement" aria-hidden="true">
+      {#each objets as { id, role } (id)}
+        <li data-objet={id} class:agit={agit[role]}>
+          <svg viewBox="0 0 16 16"><path d={SIGNES[role]} /></svg>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 {/snippet}
 
 <section class="choeur" style={VARIABLES} aria-label={o("nef")}>
@@ -310,6 +344,46 @@
   }
   .porche .jauge {
     min-height: 56px;
+  }
+  /* Sous la jauge du bourdon, là où les autres barres ont leurs deux boutons. */
+  .pavement {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pavement li {
+    width: 18px;
+    height: 18px;
+    padding: 1px;
+    box-sizing: border-box;
+    border-radius: 2px;
+    background: var(--pierre-claire);
+    color: var(--craie-pale);
+    opacity: 0.6;
+    transition:
+      color 0.4s,
+      opacity 0.4s;
+  }
+  .pavement li.agit {
+    color: var(--or);
+    opacity: 1;
+  }
+  .pavement svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .pavement path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   @media (max-width: 700px) {
     .choeur {

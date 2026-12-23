@@ -15,7 +15,8 @@ import {
   REFLEXE,
   type ProfilChoeur,
 } from "../../../../sim/joueurs/choeur";
-import { pointsDeFouille } from "../../../noyau/logique/artefacts";
+import { CATALOGUE } from "../../../noyau/logique/catalogue";
+import { pointsDeFouille, preselection } from "../../../noyau/logique/artefacts";
 import { creerEtatNoyau } from "../../../noyau/logique/etat";
 import { Noyau } from "../../../noyau/logique/noyau";
 import { Registre, type StrateQuelconque } from "../../../noyau/logique/registre";
@@ -25,10 +26,18 @@ import { LUEUR } from "./regles";
 
 const I5 = 3 * 3600 + 15 * 60;
 
+/** Ce qu'emporte un jeu correct de l'atelier (16 points) et du réseau (21 points) : docs/artefacts.md, § 8. */
+const JEU_CORRECT = [...preselection(16, 3), ...preselection(21, 4)];
+
 /** Une partie, jusqu'au seuil ou à la limite ; une absence de `absence.duree` à `absence.a`. */
 async function jouer(
   profil: ProfilChoeur,
-  { graine = 1, limite = 5 * 3600, absence = null as { a: number; duree: number } | null } = {},
+  {
+    graine = 1,
+    limite = 5 * 3600,
+    absence = null as { a: number; duree: number } | null,
+    artefacts = [] as string[],
+  } = {},
 ) {
   const registre = new Registre();
   registre.enregistrer(
@@ -37,6 +46,7 @@ async function jouer(
   );
   const etatNoyau = creerEtatNoyau(graine, 0);
   etatNoyau.profondeur = 5;
+  etatNoyau.artefacts = [...artefacts];
   const noyau = new Noyau(registre, etatNoyau);
   await noyau.demarrer(0);
   const joueur = creerJoueur(noyau, profil, graine);
@@ -118,6 +128,27 @@ describe("les joueurs automatiques du chœur", { timeout: 30_000 }, () => {
     expect(avec.joue).toBeGreaterThan(a + LUEUR);
     expect(avec.etat.orgue).toBe(true);
     expect(Math.abs(avec.points - sans.points)).toBeLessThanOrEqual(1);
+  });
+
+  it("avec les objets d'un jeu correct, le naturel finit près d'une demi-heure plus tôt, avec autant de points", async () => {
+    for (const graine of [1, 2, 3]) {
+      const sans = await jouer(NATUREL, { graine });
+      const avec = await jouer(NATUREL, { graine, artefacts: JEU_CORRECT });
+      expect(avec.seuil! / 60).toBeCloseTo(110, -1);
+      expect(sans.seuil! - avec.seuil!).toBeGreaterThan(20 * 60);
+      expect(avec.points).toBe(sans.points);
+      expect(avec.justes).toBe(19);
+      // Trois repères posés d'avance : les six autres rapports suffisent encore à « l'œil » (§ 7).
+      expect(sans.etat.aLoeil.length).toBeGreaterThanOrEqual(3);
+      expect(avec.etat.aLoeil.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("même avec tous les objets, le réflexe n'atteint pas le seuil en cinq heures (I4)", async () => {
+    const artefacts = CATALOGUE.filter((a) => a.origine < 5).map((a) => a.id);
+    const { seuil, etat } = await jouer(REFLEXE, { artefacts });
+    expect(etat.objets).toHaveLength(10);
+    expect(seuil).toBeNull();
   });
 
   it("rejouent la même partie avec la même graine", async () => {

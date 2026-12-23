@@ -39,6 +39,8 @@ export interface EtatChoeur {
   tenues: number[];
   /** Les rapports approchés du premier lâcher (§ 7), de 0 à 8. */
   aLoeil: number[];
+  /** Les objets d'en haut qui peuvent agir ici (§ 8), par identifiant, relus à chaque tick. */
+  objets: string[];
   /** Ce que les objets d'en haut multiplient (§ 8), relu à chaque tick. */
   multiplicateurs: { bourdon: number; tenue: number };
   /** Les gestes, pour la recette. */
@@ -72,6 +74,7 @@ export function etatInitial(graine: number): EtatChoeur {
     seuilA: null,
     tenues: Array(9).fill(0) as number[],
     aLoeil: [],
+    objets: [],
     multiplicateurs: { bourdon: 1, tenue: 1 },
     gestes: { achats: 0, lachers: 0, crans: 0, chutes: 0 },
     alea: creerAlea(graine),

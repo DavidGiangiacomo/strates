@@ -4,6 +4,7 @@
 // d'accord plein sans rien ajouter, en présence du joueur (§ 4). Les nombres d'ici ne paraissent
 // jamais : la vue les montre en barres, en jauges et en éclat.
 import { tirer } from "../../../noyau/logique/alea";
+import { CATALOGUE } from "../../../noyau/logique/catalogue";
 import { EFFETS_NEUTRES } from "../../../noyau/logique/effets";
 import type {
   ContexteTick,
@@ -27,6 +28,7 @@ import {
   PRIX_PUPITRES,
   prixRang,
   PUPITRES,
+  REPERES_POSES,
   RETOUR,
   TAUX_ABSENCE,
   TENUE_REPERE,
@@ -90,9 +92,15 @@ export function prixDe(
   }
 }
 
-/** Les rapports qui ont leur repère : ceux qu'on a tenus cinq secondes. */
-export const reperes = (etat: Readonly<EtatChoeur>): number[] =>
+/** Les rapports que le joueur a tenus cinq secondes. */
+const tenus = (etat: Readonly<EtatChoeur>): number[] =>
   RAPPORTS.map((_, r) => r).filter((r) => etat.tenues[r]! >= TENUE_REPERE - EPSILON);
+
+/** Les rapports qui ont leur repère : ceux qu'on a tenus, et ceux qu'un objet pose d'avance (§ 8). */
+export function reperes(etat: Readonly<EtatChoeur>): number[] {
+  const poses = etat.objets.flatMap((id) => REPERES_POSES[id] ?? []);
+  return [...new Set([...tenus(etat), ...poses])].sort((a, b) => a - b);
+}
 
 /**
  * Où revient un pupitre qui s'écoute : là où le joueur l'a posé. Si sa place est juste avec le bourdon,
@@ -122,9 +130,9 @@ function retomber(etat: EtatChoeur, ctx: ContexteTick): void {
 
 /** Ce qui ne passe qu'en présence du joueur (§ 10) : les repères, la lueur, et le seuil. */
 function tenir(etat: EtatChoeur, a: Accord, dt: number, ctx: ContexteTick): void {
-  const tenus = new Set(a.paires.filter((p) => p.etat === "juste").map((p) => p.rapport!));
-  for (const r of tenus) etat.tenues[r] = Math.min(TENUE_REPERE, etat.tenues[r]! + dt);
-  const connus = reperes(etat);
+  const justes = new Set(a.paires.filter((p) => p.etat === "juste").map((p) => p.rapport!));
+  for (const r of justes) etat.tenues[r] = Math.min(TENUE_REPERE, etat.tenues[r]! + dt);
+  const connus = tenus(etat);
   for (const p of a.paires) {
     if (p.a === 0 && p.etat === "juste" && connus.includes(p.rapport!)) {
       etat.pupitres[p.b]!.aViser = true;
@@ -260,8 +268,24 @@ function placer(
   }
 }
 
-/** Les objets d'en haut (§ 8) : l'ampleur du bourdon × m, et un glissement m fois plus court. */
+/**
+ * Les objets d'en haut qui peuvent agir ici : ceux du réseau, puissants, et ceux de l'atelier, utiles.
+ * Ceux des caves ne sont plus que des ornements, que montre l'inventaire du noyau.
+ */
+const D_EN_HAUT = CATALOGUE.filter((a) => a.origine === 3 || a.origine === 4).map((a) => a.id);
+
+/** Les objets du réseau, que le chœur nomme : un son ou un geste (§ 8 ; bible, § 6). */
+const NOMMES = CATALOGUE.filter((a) => a.origine === 4).map((a) => a.id);
+
+/**
+ * Les objets d'en haut (§ 8) agissent dès l'arrivée : l'ampleur du bourdon × m, un glissement m fois
+ * plus court, et la liste de ceux qui sont là, dont les repères se servent. Les noms qu'ils lèvent
+ * viendront avec l'opacité (#101), les objets étranges avec #118.
+ */
 function lireEffets(etat: EtatChoeur, effets: EffetsActifs): void {
+  const objets = D_EN_HAUT.filter((id) => effets.niveau(id) !== null);
+  // Une liste neuve à chaque tick redessinerait la nef pour rien.
+  if (objets.join() !== etat.objets.join()) etat.objets = objets;
   etat.multiplicateurs.bourdon = effets.multiplicateur("bourdon");
   etat.multiplicateurs.tenue = effets.multiplicateur("tenue");
 }
@@ -326,8 +350,11 @@ function rappel(etat: EtatChoeur): string[] {
 
 export const logique: LogiqueStrate<EtatChoeur, ActionChoeur> = {
   numero: 5,
-  versionEtat: 1,
-  migrations: {},
+  versionEtat: 2,
+  migrations: {
+    // Version 2 (#87) : les objets d'en haut qui agissent ici. Le premier tick les relit.
+    1: (etat) => ({ ...(etat as object), objets: [] }),
+  },
   pasMax: 1,
   leviers: { principal: "bourdon", secondaires: ["tenue"] },
   // Les Voix viennent pendant l'absence, mais la lueur attend (§ 10).
@@ -365,6 +392,7 @@ export const logique: LogiqueStrate<EtatChoeur, ActionChoeur> = {
   // Pas de formules : le chœur n'écrit aucun nombre (§ 7).
   graphe,
   rappel,
+  nommes: () => NOMMES,
 
   /** Pour la recette (#112) : quand cesse-t-on d'acheter pour accorder ? */
   releve(etat) {
@@ -376,7 +404,7 @@ export const logique: LogiqueStrate<EtatChoeur, ActionChoeur> = {
       justes: a.justes,
       fausses: a.fausses,
       plein: a.plein,
-      rapportsTenus: reperes(etat).length,
+      rapportsTenus: tenus(etat).length,
       aLoeil: etat.aLoeil.length,
       lueur: Math.floor(etat.lueur),
       cumul: Math.floor(etat.cumul),

@@ -39,6 +39,16 @@ export const ARRIVEE = { rapport: 3 / 2, ecart: 32 } as const;
 export const LUEUR = 90;
 /** Un rapport juste tenu cinq secondes laisse son repère. */
 export const TENUE_REPERE = 5;
+/**
+ * Les repères que deux objets d'en haut posent d'avance (§ 8), par rapport, de 0 à 8. Aucun n'est à la
+ * hauteur d'un joint, qui montre déjà le double, le triple et le quadruple ; et aucun ne se répète.
+ */
+export const REPERES_POSES: Readonly<Record<string, readonly number[]>> = {
+  // La vanne qui compte, utile : une fois et demie.
+  "s3-compte-tours": [3],
+  // Ce qui monte, puissant : un quart de plus, et deux fois et demie.
+  "s4-jauge": [1, 6],
+};
 /** « À l'œil » (§ 7) : le premier lâcher tombe à moins de 45 cents d'un rapport dont on était à plus de 100. */
 export const A_L_OEIL = { pres: 45, loin: 100 } as const;
 
