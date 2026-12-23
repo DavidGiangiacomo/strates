@@ -326,7 +326,7 @@ type SourceSon =
 - **Les ambiances et les voix se règlent.** La vue redit ce qui doit sonner à chaque changement (dans un `$effect`, par exemple), et le moteur s'y rend en douceur.
   - Une voix glisse vers sa nouvelle hauteur, et peut respirer : une houle lente de son volume.
   - Deux voix presque justes battent d'elles-mêmes, car rien n'est simulé : c'est ce dont le chœur a besoin ([fiche](strates/strate-5.md), § 6).
-  - Les timbres sont cinq voyelles chantées (`a`, `e`, `i`, `o`, `ou`), le sinus et le triangle.
+  - Les timbres sont cinq voyelles chantées (`a`, `e`, `i`, `o`, `ou`), la bouche fermée (`m`), le sinus et le triangle.
 - **Les boucles d'une banque battent sur une même horloge** ([#94](https://github.com/DavidGiangiacomo/strates/issues/94)), partie à l'ouverture du son. Une ambiance qui part plus tard prend sa boucle là où elle en serait : deux boucles de même durée restent calées l'une sur l'autre, quel que soit le moment où chacune part ou finit de se calculer. Le tic de l'atelier en dépend : ses couches se calculent par étapes et partent l'une après l'autre, mais leurs coups tombent sur la même grille.
 - **Les effets et les notes se jouent une fois.** Une banque n'en fait pas sonner plus de 32 à la fois.
 - **Le son s'ouvre au premier geste du joueur**, car aucun navigateur n'en joue avant. Un effet ou une note demandés plus tôt sont perdus ; une ambiance ou une voix partent au geste. Le son se tait quand l'onglet est caché.

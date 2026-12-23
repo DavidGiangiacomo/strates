@@ -1,9 +1,9 @@
 // Le jouet du chœur (docs/strates/strate-5.md, § 12) : trois barres, le son, le battement, les arcs et
-// l'esquisse, sans économie. Il fait jouer une trentaine de réglages, et mesure ce que le papier ne
+// l'esquisse, sans économie. Il fait jouer une vingtaine de réglages, et mesure ce que le papier ne
 // peut pas dire : si l'œil tombe assez près, combien dure un réglage, et si le geste lasse.
 // - Le chœur : on cherche les neuf rapports justes avec le bourdon. Un pupitre entre, faux ; accordé,
 //   un rang de plus fait détonner l'autre ; et ainsi de suite. C'est la boucle de la strate, sans prix.
-// - Sans le son : huit pupitres détonnent, à réaccorder à l'œil seul.
+// - Sans le son : quatre pupitres détonnent, à réaccorder à l'œil seul.
 // - À l'œil : neuf rapports demandés par leur nom, un seul lâcher chacun. C'est la mesure de l'œil.
 // - Libre : la même boucle sans fin, pour essayer un autre toucher.
 // Il ne fait pas partie du jeu : ni le registre ni l'application ne le chargent.
@@ -37,8 +37,8 @@ export interface Exercice {
   /** Le rapport demandé (`nommer`), de 0 à 8. */
   cible: number | null;
   debut: number;
-  /** Le premier lâcher : son écart signé au rapport le plus proche, ou demandé, en cents. */
-  premier: { ecart: number; rapport: number | null } | null;
+  /** Le premier lâcher : sa hauteur, et son écart signé au rapport le plus proche, ou demandé, en cents. */
+  premier: { hauteur: number; ecart: number; rapport: number } | null;
   lachers: number;
   crans: number;
   /** Quand l'accord est devenu plein ; null s'il ne l'est pas. */
@@ -69,9 +69,9 @@ export interface EtatJouet {
 }
 
 /** L'accord se tient un peu avant que la suite n'arrive : on l'entend se poser. */
-export const TENUE = 1.6;
+export const TENUE = 2;
 export const TENUE_FINALE = 5;
-export const EXERCICES_MUETS = 8;
+export const EXERCICES_MUETS = 4;
 /** Un pupitre qui entre ou qu'on demande part loin de son but, en cents. */
 const LOIN = 150;
 
@@ -245,7 +245,7 @@ export function reglerJouet(
   if (e.premier) return;
   const position = cents(v.hauteur);
   const rapport = e.cible ?? plusProche(position);
-  e.premier = { ecart: position - cents(RAPPORTS[rapport]!), rapport };
+  e.premier = { hauteur: v.hauteur, ecart: position - cents(RAPPORTS[rapport]!), rapport };
   if (e.genre === "nommer") etat.tenu = 0;
 }
 
@@ -401,6 +401,12 @@ export interface MesuresReglages {
   passes: number;
 }
 
+export interface MesureOeil {
+  nombre: number;
+  cents: number | null;
+  part: number | null;
+}
+
 export interface Bilan {
   /** Les premiers lâchers des pupitres qui entrent : la distance au rapport le plus proche. */
   premiers: {
@@ -417,7 +423,10 @@ export interface Bilan {
   debut: number | null;
   fin: number | null;
   /** L'erreur de l'œil : la racine de la moyenne des carrés, en cents et en part de la hauteur. */
-  oeil: { nombre: number; cents: number | null; part: number | null };
+  oeil: MesureOeil;
+  /** La même, pour les rapports qui tombent sur un joint du mur, et pour ceux qui tombent entre deux. */
+  joints: MesureOeil;
+  entre: MesureOeil;
   duree: number;
 }
 
@@ -440,6 +449,12 @@ function reglages(exercices: readonly Exercice[]): MesuresReglages {
   };
 }
 
+function mesurerOeil(nommes: readonly Exercice[]): MesureOeil {
+  if (nommes.length === 0) return { nombre: 0, cents: null, part: null };
+  const erreur = Math.sqrt(nommes.reduce((s, e) => s + e.premier!.ecart ** 2, 0) / nommes.length);
+  return { nombre: nommes.length, cents: erreur, part: 2 ** (erreur / 1200) - 1 };
+}
+
 /** Ce qu'on a mesuré, hors partie libre. */
 export function faireBilan(etat: Readonly<EtatJouet>): Bilan {
   const de = (partie: Partie, genre: Exercice["genre"]) =>
@@ -449,10 +464,7 @@ export function faireBilan(etat: Readonly<EtatJouet>): Bilan {
   const auSon = de("choeur", "affiner").filter((e) => e.juste !== null && !e.passe);
   const tiers = Math.max(1, Math.floor(auSon.length / 3));
   const nommes = de("oeil", "nommer").filter((e) => e.premier);
-  const erreur =
-    nommes.length === 0
-      ? null
-      : Math.sqrt(nommes.reduce((s, e) => s + e.premier!.ecart ** 2, 0) / nommes.length);
+  const surJoint = (e: Exercice) => Number.isInteger(RAPPORTS[e.cible!]);
   return {
     premiers: {
       nombre: premiers.length,
@@ -466,11 +478,9 @@ export function faireBilan(etat: Readonly<EtatJouet>): Bilan {
     muet: reglages(de("muet", "affiner")),
     debut: milieu(auSon.slice(0, tiers).map(dureeDe)),
     fin: milieu(auSon.slice(-tiers).map(dureeDe)),
-    oeil: {
-      nombre: nommes.length,
-      cents: erreur,
-      part: erreur === null ? null : 2 ** (erreur / 1200) - 1,
-    },
+    oeil: mesurerOeil(nommes),
+    joints: mesurerOeil(nommes.filter(surJoint)),
+    entre: mesurerOeil(nommes.filter((e) => !surJoint(e))),
     duree: etat.exercices.at(-1)?.partie === "libre" ? 0 : etat.temps,
   };
 }
@@ -494,20 +504,24 @@ export function ecrireBilan(
 ): string {
   const r = (nom: string, m: MesuresReglages) =>
     `${nom} : ${m.nombre} réglages, ${nombre(m.duree, 1)} s au milieu, à ${nombre(m.reste, 1)} cents du pur, ${m.passes} passés`;
+  const signe = (x: number) => `${x > 0 ? "+" : ""}${nombre(x)}`;
+  const o = (m: MesureOeil) =>
+    `${nombre(m.cents)} cents, soit ${nombre(m.part === null ? null : 100 * m.part, 1)} %`;
   const p = bilan.premiers;
   const nommes = etat.exercices.filter((e) => e.genre === "nommer" && e.premier);
   return [
-    `Jouet du chœur, ${nombre(bilan.duree / 60, 1)} min`,
+    `Jouet du chœur, deuxième version, ${nombre(bilan.duree / 60, 1)} min`,
     `Premiers lâchers : ${p.nombre}, ${nombre(p.milieu)} cents au milieu ; justes ${p.justes}, à moins de 45 cents ${p.battent}, à moins de 100 cents ${p.devines}`,
+    `Lâchés à ${etat.exercices
+      .filter((e) => e.genre === "viser" && e.partie === "choeur" && e.premier)
+      .map((e) => `${nombre(e.premier!.hauteur, 2)} (${signe(e.premier!.ecart)})`)
+      .join(", ")}`,
     r("Viser puis affiner", bilan.viser),
     r("Affiner au son", bilan.affiner),
     r("Affiner sans le son", bilan.muet),
     `Affiner au son, au début ${nombre(bilan.debut, 1)} s, à la fin ${nombre(bilan.fin, 1)} s`,
-    `Œil : ${nombre(bilan.oeil.cents)} cents, soit ${nombre(bilan.oeil.part === null ? null : 100 * bilan.oeil.part, 1)} % (${nommes
-      .map(
-        (e) =>
-          `${NOMS_RAPPORTS[e.cible!]} ${e.premier!.ecart > 0 ? "+" : ""}${nombre(e.premier!.ecart)}`,
-      )
+    `Œil : ${o(bilan.oeil)} ; sur un joint ${o(bilan.joints)}, entre deux ${o(bilan.entre)} (${nommes
+      .map((e) => `${NOMS_RAPPORTS[e.cible!]} ${signe(e.premier!.ecart)}`)
       .join(", ")})`,
     `Le geste : ${reponses.geste || "—"}. En refaire trente : ${reponses.encore || "—"}. Le son : ${reponses.son || "—"}.`,
     ...(essai ? [`Toucher préféré : ${essai}`] : []),

@@ -1,56 +1,93 @@
 // Le chant du chœur (docs/strates/strate-5.md, § 6) : une voix tenue par pupitre, à sa vraie hauteur.
 // Le battement n'est pas simulé : deux voix presque justes battent d'elles-mêmes, par leurs harmoniques
-// communes. Tous chantent « a », la seule voyelle où les neuf rapports battent clairement ; les voix
+// communes. Tous chantent bouche fermée, un timbre rond où les neuf rapports battent encore ; les voix
 // se distinguent par leur place, de gauche à droite.
-import type { ReglageNote, ReglageVoix } from "../../../noyau/logique/types";
-import { TERMES } from "../logique/accords";
+// Le chœur ne chante pas sans cesse : deux heures de notes tenues fatiguent (#71, le jouet). Au repos,
+// il se tait. Quand on règle une barre, on l'entend quelques secondes, avec le bourdon et les barres
+// qui battent contre elle ; quand l'accord se fait plein, tous chantent une fois.
+import type { ReglageNote, ReglageVoix, Timbre } from "../../../noyau/logique/types";
+import { accordDe, MARGE, TERMES } from "../logique/accords";
 
 /** Le bourdon, en hertz : une fois et demie la note de la voûte du réseau (61,75 Hz). */
 export const BOURDON = 92.625;
+export const TIMBRE: Timbre = "m";
 
-/** À huit : le volume d'une voix au repos ; de celles qu'on accorde ; des autres pendant ce temps. */
-export const VOLUMES = { repos: 0.25, devant: 0.35, derriere: 0.1 } as const;
+/**
+ * Le volume de chaque voix : à huit, quand tous chantent ; celle qu'on règle ; le bourdon et celles
+ * qui battent contre elle, dessous, pour que le battement s'entende sans secouer.
+ */
+export const VOLUMES = { ensemble: 0.25, reglee: 0.42, dessous: 0.26 } as const;
+/** Ce qui sonne faux chante plus bas : c'est l'accord qui emplit la nef. */
+export const PART_FAUSSE = 0.6;
 /** Moins de voix, chacune plus forte : à deux ou à huit, le chœur s'entend autant. */
 export const ampleur = (n: number): number => Math.min(2, Math.sqrt(8 / Math.max(1, n)));
+
 /** Les places vont de −0,6 à 0,6, de gauche à droite. */
 const LARGEUR = 0.6;
-/** La barre qu'on tire se tait en 50 ms. */
+/** Le temps d'une voix pour naître, pour se taire quand on la tire, et pour s'éteindre au repos. */
+const NAISSANCE = 0.12;
 const SILENCE = 0.05;
+const EXTINCTION = 0.9;
 
-export interface Attention {
-  /** La barre qu'on tire : elle se tait. */
-  tiree?: number | null;
-  /** La barre qu'on affine : elle passe devant, avec le bourdon. */
-  affinee?: number | null;
-}
+/** Qui chante : personne, la barre `barre` et celles qui lui répondent, ou tout le chœur. */
+export type Ecoute =
+  { genre: "repos" } | { genre: "reglage"; barre: number } | { genre: "ensemble" };
+
+/** Combien de temps on entend une barre après le dernier geste, un pupitre qui bouge, un accord. */
+export const DUREES_ECOUTE = { geste: 3, arrivee: 2.2, ensemble: 2.6 } as const;
 
 /** La place du pupitre `i` sur `n`, de gauche à droite. */
 export const placeDe = (i: number, n: number): number =>
   n < 2 ? 0 : LARGEUR * ((2 * i) / (n - 1) - 1);
 
+/** Le volume de chaque voix, le bourdon d'abord. */
+export function volumes(
+  hauteurs: readonly number[],
+  ecoute: Ecoute,
+  tiree: number | null = null,
+  marge = MARGE,
+): number[] {
+  // La barre qu'on tire se tait, et rien ne lui répond.
+  if (tiree !== null || ecoute.genre === "repos") return hauteurs.map(() => 0);
+  if (ecoute.genre === "ensemble") {
+    return hauteurs.map(() => VOLUMES.ensemble * ampleur(hauteurs.length));
+  }
+  const { barre } = ecoute;
+  const battent = accordDe(hauteurs, marge)
+    .paires.filter((p) => p.etat === "fausse" && (p.a === barre || p.b === barre))
+    .map((p) => (p.a === barre ? p.b : p.a));
+  const part = battent.length > 0 ? PART_FAUSSE : 1;
+  return hauteurs.map((_, i) =>
+    i === barre
+      ? VOLUMES.reglee * part
+      : i === 0 || battent.includes(i)
+        ? VOLUMES.dessous * part
+        : 0,
+  );
+}
+
 /** Le réglage de la voix de chaque pupitre, le bourdon d'abord. */
 export function chant(
   hauteurs: readonly number[],
-  { tiree = null, affinee = null }: Attention = {},
-  glissement = 0.05,
+  ecoute: Ecoute,
+  {
+    tiree = null,
+    marge = MARGE,
+    timbre = TIMBRE,
+  }: {
+    tiree?: number | null;
+    marge?: number;
+    timbre?: Timbre;
+  } = {},
 ): ReglageVoix[] {
-  const force = ampleur(hauteurs.length);
-  return hauteurs.map((h, i) => {
-    const volume =
-      affinee === null
-        ? VOLUMES.repos
-        : i === 0 || i === affinee
-          ? VOLUMES.devant
-          : VOLUMES.derriere;
-    return {
-      frequence: BOURDON * h,
-      volume: i === tiree ? 0 : volume * force,
-      timbre: "a",
-      souffle: 0.3,
-      panoramique: placeDe(i, hauteurs.length),
-      glissement: i === tiree ? SILENCE : glissement,
-    };
-  });
+  return volumes(hauteurs, ecoute, tiree, marge).map((volume, i) => ({
+    frequence: BOURDON * hauteurs[i]!,
+    volume,
+    timbre,
+    souffle: 0.3,
+    panoramique: placeDe(i, hauteurs.length),
+    glissement: volume > 0 ? NAISSANCE : tiree === null ? EXTINCTION : SILENCE,
+  }));
 }
 
 /** Une paire devient juste : une note légère, sur l'harmonique que ses deux voix ont en commun. */
@@ -58,8 +95,8 @@ export function noteJuste(basse: number, rapport: number, place = 0): ReglageNot
   return {
     frequence: BOURDON * basse * TERMES[rapport]![0],
     duree: 1,
-    volume: 0.12,
-    attaque: 0.02,
+    volume: 0.08,
+    attaque: 0.03,
     panoramique: place,
   };
 }

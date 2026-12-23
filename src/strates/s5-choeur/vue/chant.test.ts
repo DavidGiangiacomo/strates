@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { paire, RAPPORTS, TERMES } from "../logique/accords";
+import { deplacer, paire, RAPPORTS, TERMES } from "../logique/accords";
 import { NOTE_VOUTE } from "../../s4-reseau/vue/sons";
-import { ampleur, BOURDON, chant, noteJuste, VOLUMES } from "./chant";
+import { ampleur, BOURDON, chant, noteJuste, PART_FAUSSE, volumes, VOLUMES } from "./chant";
 
 describe("le chant du chœur (fiche, § 6)", () => {
   it("le bourdon est dans un rapport juste avec la voûte du réseau", () => {
@@ -9,28 +9,33 @@ describe("le chant du chœur (fiche, § 6)", () => {
     expect(BOURDON / NOTE_VOUTE).toBeCloseTo(1.5);
   });
 
-  it("chaque pupitre chante sa hauteur, de gauche à droite", () => {
-    const voix = chant([1, 1.5, 2]);
+  it("chaque pupitre chante sa hauteur, de gauche à droite, bouche fermée", () => {
+    const voix = chant([1, 1.5, 2], { genre: "ensemble" });
     expect(voix.map((v) => v.frequence)).toEqual([BOURDON, 1.5 * BOURDON, 2 * BOURDON]);
     expect(voix.map((v) => v.panoramique)).toEqual([-0.6, 0, 0.6]);
-    expect(new Set(voix.map((v) => v.timbre))).toEqual(new Set(["a"]));
+    expect(voix.every((v) => v.timbre === "m")).toBe(true);
   });
 
-  it("la barre qu'on tire se tait, celle qu'on affine passe devant avec le bourdon", () => {
-    const huit = [1, 1.2, 1.25, 1.5, 2, 2.5, 3, 4];
-    expect(chant(huit).map((v) => v.volume)).toEqual(huit.map(() => VOLUMES.repos));
-    expect(chant(huit, { tiree: 2 })[2]!.volume).toBe(0);
-    const { devant, derriere } = VOLUMES;
-    expect(chant(huit, { affinee: 3 }).map((v) => v.volume)).toEqual([
-      devant,
-      derriere,
-      derriere,
-      devant,
-      derriere,
-      derriere,
-      derriere,
-      derriere,
-    ]);
+  it("se tait au repos, et pendant qu'on tire une barre", () => {
+    const h = [1, 1.5, 2];
+    expect(volumes(h, { genre: "repos" })).toEqual([0, 0, 0]);
+    expect(volumes(h, { genre: "reglage", barre: 2 }, 2)).toEqual([0, 0, 0]);
+    // La barre qu'on tire se tait net ; au repos, tout s'éteint doucement.
+    const net = chant(h, { genre: "reglage", barre: 2 }, { tiree: 2 })[2]!.glissement!;
+    expect(net).toBeLessThan(chant(h, { genre: "repos" })[2]!.glissement!);
+  });
+
+  it("on n'entend que la barre qu'on règle, le bourdon, et ce qui bat contre elle", () => {
+    const { reglee, dessous } = VOLUMES;
+    const juste = volumes([1, 1.5, 2, 3], { genre: "reglage", barre: 2 });
+    expect(juste).toEqual([dessous, 0, reglee, 0]);
+    const h = [1, 1.5, deplacer(2, 25), 3];
+    expect(volumes(h, { genre: "reglage", barre: 2 }).every((v) => v > 0)).toBe(true);
+  });
+
+  it("ce qui sonne faux chante plus bas que ce qui est juste", () => {
+    const de = (h: number) => volumes([1, h], { genre: "reglage", barre: 1 })[1]!;
+    expect(de(deplacer(2, 25))).toBeCloseTo(PART_FAUSSE * de(2));
   });
 
   it("s'entend autant à deux voix qu'à huit", () => {

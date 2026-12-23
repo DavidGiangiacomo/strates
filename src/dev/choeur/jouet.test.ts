@@ -50,7 +50,7 @@ describe("le jouet du chœur", () => {
     expect(etat.exercices).toHaveLength(1);
   });
 
-  it("fait jouer une trentaine de réglages, jusqu'au bilan", () => {
+  it("fait jouer une vingtaine de réglages, puis neuf coups d'œil, jusqu'au bilan", () => {
     for (const graine of [1, 2, 3, 4, 5]) {
       const etat = creerJouet(graine);
       for (let i = 0; i < 60 && !etat.fini; i++) {
@@ -60,7 +60,7 @@ describe("le jouet du chœur", () => {
       expect(etat.fini).toBe(true);
       expect(etat.trouves).toHaveLength(9);
       expect(etat.exercices.filter((e) => e.partie === "muet")).toHaveLength(EXERCICES_MUETS);
-      expect(etat.exercices.length).toBeGreaterThanOrEqual(27);
+      expect(etat.exercices.length).toBeGreaterThanOrEqual(23);
       const bilan = faireBilan(etat);
       // Un pupitre qui a détonné peut trouver un rapport au passage : il y a alors une entrée de moins.
       const { nombre } = bilan.premiers;
@@ -69,6 +69,7 @@ describe("le jouet du chœur", () => {
       expect(bilan.premiers.milieu).toBeCloseTo(30);
       expect(bilan.oeil.cents).toBeCloseTo(30);
       expect(bilan.oeil.part).toBeCloseTo(0.0175, 3);
+      expect([bilan.joints.nombre, bilan.entre.nombre]).toEqual([3, 6]);
       expect(bilan.affiner.reste).toBeCloseTo(4);
       expect(bilan.viser.duree).toBeCloseTo(3.1, 1);
     }

@@ -4,7 +4,15 @@
   import { onMount } from "svelte";
   import { MoteurAudio, type BanqueSons } from "../../noyau/plateforme/audio";
   import { accordDe, MARGE } from "../../strates/s5-choeur/logique/accords";
-  import { chant, noteJuste, placeDe } from "../../strates/s5-choeur/vue/chant";
+  import type { Timbre } from "../../noyau/logique/types";
+  import {
+    chant,
+    DUREES_ECOUTE,
+    noteJuste,
+    placeDe,
+    TIMBRE,
+    type Ecoute,
+  } from "../../strates/s5-choeur/vue/chant";
   import Nef, { type Toucher } from "../../strates/s5-choeur/vue/Nef.svelte";
   import { VARIABLES } from "../../strates/s5-choeur/vue/theme";
   import {
@@ -22,7 +30,9 @@
     DEMANDES,
     passer,
     reglerJouet,
+    type Exercice,
     type Reponses,
+    EXERCICES_MUETS,
   } from "./jouet";
 
   let { graine }: { graine: number } = $props();
@@ -35,8 +45,10 @@
   let muet = $state(false);
   /** Un bouton ou un doigt est tenu : la suite attend. */
   let tenu = $state(false);
-  /** Un cran vient d'être donné : la barre et le bourdon chantent devant. */
-  let affine = $state(0);
+  /** Qui l'on entend, et pour combien de temps encore. */
+  let ecoute = $state<Ecoute>({ genre: "repos" });
+  let resteEcoute = 0;
+  let timbre = $state<Timbre>(TIMBRE);
 
   const DEFAUT: Toucher = { marge: MARGE, cran: 2, cadence: 8, esquisse: true, enDirect: false };
   let toucher = $state<Toucher>({ ...DEFAUT });
@@ -45,15 +57,14 @@
 
   const exercice = $derived(exerciceEnCours(etat));
   const libre = $derived(etat.partie === "libre");
-  const devant = $derived(affine > 0);
   const enJeu = $derived(ecran === "jeu" && !etat.pause && !etat.fini);
   const silencieux = $derived(muet || etat.partie === "muet");
   const bilan = $derived(ecran === "bilan" ? faireBilan(etat) : null);
   const essai = $derived(
-    JSON.stringify(toucher) === JSON.stringify(DEFAUT)
+    JSON.stringify(toucher) === JSON.stringify(DEFAUT) && timbre === TIMBRE
       ? ""
       : `marge ${toucher.marge}, cran ${toucher.cran}, ${toucher.cadence} par seconde, ` +
-          `${toucher.esquisse ? "avec" : "sans"} esquisse, ${toucher.enDirect ? "répond en tirant" : "en silence"}`,
+          `${toucher.esquisse ? "avec" : "sans"} esquisse, ${toucher.enDirect ? "répond en tirant" : "en silence"}, timbre ${timbre}`,
   );
   const texte = $derived(bilan ? ecrireBilan(bilan, reponses, etat, essai) : "");
 
@@ -93,13 +104,23 @@
   let moteur: MoteurAudio | null = null;
   let voixAllumees: string[] = [];
 
-  function chanter(glissement = 0.05): void {
+  /** On entend la barre `barre`, et ce qui lui répond ; ou tout le chœur. */
+  function ecouter(qui: Ecoute, duree: number): void {
+    ecoute = qui;
+    resteEcoute = duree;
+  }
+
+  function chanter(): void {
     if (!banque) return;
     const ici: string[] = [];
     if (enJeu && !silencieux) {
       const muette = toucher.enDirect ? null : tiree;
-      const affinee = devant && muette === null ? choisie : null;
-      chant(hauteursDe(etat), { tiree: muette, affinee }, glissement).forEach((reglage, i) => {
+      const reglages = chant(hauteursDe(etat), ecoute, {
+        tiree: muette,
+        marge: etat.marge,
+        timbre,
+      });
+      reglages.forEach((reglage, i) => {
         const id = `pupitre-${etat.voix[i]!.id}`;
         ici.push(id);
         banque!.voix(id, reglage);
@@ -129,8 +150,8 @@
   }
 
   $effect(() => {
-    // Tout ce qui change le chant : les hauteurs, la barre tenue, celle qu'on affine, le silence.
-    void [hauteursDe(etat).join(), tiree, choisie, devant, enJeu, silencieux, toucher.enDirect];
+    // Tout ce qui change le chant : les hauteurs, la barre qu'on tire, qui l'on écoute, le silence.
+    void [hauteursDe(etat).join(), tiree, ecoute, enJeu, silencieux, toucher.enDirect];
     chanter();
   });
   $effect(() => {
@@ -139,6 +160,11 @@
   });
   $effect(() => {
     etat.marge = toucher.marge;
+  });
+  $effect(() => {
+    // Le timbre se fixe à la naissance d'une voix : un nouveau timbre les fait toutes renaître.
+    void timbre;
+    ecoute = { genre: "repos" };
   });
 
   onMount(() => {
@@ -149,11 +175,19 @@
     const boucle = (t: number) => {
       const dt = Math.min(0.25, (t - avant) / 1000);
       avant = t;
-      if (affine > 0) affine = Math.max(0, affine - dt);
+      if (resteEcoute > 0 && !tenu) {
+        resteEcoute -= dt;
+        if (resteEcoute <= 0) ecoute = { genre: "repos" };
+      }
       if (enJeu && document.visibilityState === "visible") {
         const e = exercice;
         avancer(etat, dt, tiree !== null || tenu);
-        if (exerciceEnCours(etat) !== e) choisie = exerciceEnCours(etat)?.pupitre ?? 1;
+        if (exerciceEnCours(etat) !== e) arriver();
+        else if (e && etat.tenu > 0.3 && accorde !== e && e.genre !== "nommer") {
+          // L'accord s'est posé : tous le chantent, une fois.
+          accorde = e;
+          ecouter({ genre: "ensemble" }, DUREES_ECOUTE.ensemble);
+        }
         if (etat.fini) ecran = "bilan";
       }
       image = requestAnimationFrame(boucle);
@@ -166,24 +200,33 @@
   });
 
   function regler(i: number, hauteur: number, geste: "lacher" | "cran" | "tirer"): void {
-    if (geste === "cran") affine = 2.5;
     reglerJouet(etat, i, hauteur, geste);
+    ecouter({ genre: "reglage", barre: i }, DUREES_ECOUTE.geste);
+  }
+
+  /** Le dernier exercice dont l'accord a chanté. */
+  let accorde: Exercice | null = null;
+
+  /** Un pupitre vient d'entrer, ou de glisser : on l'entend, et c'est lui qu'on règle. */
+  function arriver(): void {
+    choisie = exerciceEnCours(etat)?.pupitre ?? 1;
+    ecouter({ genre: "reglage", barre: choisie }, DUREES_ECOUTE.arrivee);
   }
 
   function lancer(): void {
     ecran = "jeu";
-    choisie = 1;
+    arriver();
   }
 
   function suite(): void {
     continuer(etat);
-    choisie = exerciceEnCours(etat)?.pupitre ?? 1;
+    arriver();
   }
 
   function essayer(): void {
     jouerLibre(etat);
     ecran = "jeu";
-    choisie = exerciceEnCours(etat)?.pupitre ?? 1;
+    arriver();
   }
 
   let zone = $state<HTMLTextAreaElement>();
@@ -206,7 +249,7 @@
               e.partie === etat.partie &&
               (e.reste !== null || (e.genre === "nommer" && e.premier !== null)),
           ).length,
-          total: etat.partie === "muet" ? 8 : 9,
+          total: etat.partie === "muet" ? EXERCICES_MUETS : 9,
           nom: etat.partie === "muet" ? "voix ramenées" : "rapports posés",
         },
   );
@@ -251,7 +294,7 @@
         Tirez une barre : elle se tait. Lâchez-la : les voix répondent. Presque juste, les barres
         tremblent ; juste, un arc doré se pose.
       </p>
-      <p>Dix minutes, avec le son. À la fin, vous copiez vos mesures.</p>
+      <p>Cinq minutes, avec le son. À la fin, vous copiez vos mesures.</p>
       <button class="principal" onclick={lancer}>Commencer</button>
     </section>
   {:else if ecran === "jeu"}
@@ -300,8 +343,8 @@
             {#if etat.partie === "choeur"}
               <h2>Neuf hauteurs trouvées</h2>
               <p>
-                Maintenant sans le son : huit voix vont glisser, l'une après l'autre. Ramenez-les à
-                l'œil.
+                Maintenant sans le son : quatre voix vont glisser, l'une après l'autre. Ramenez-les
+                à l'œil.
               </p>
             {:else}
               <h2>Plus qu'une étape</h2>
@@ -335,6 +378,14 @@
             >Bouton tenu
             <select id="cadence" bind:value={toucher.cadence}>
               {#each [5, 8, 12, 20] as c (c)}<option value={c}>{c} par s</option>{/each}
+            </select>
+          </label>
+          <label for="timbre"
+            >Timbre
+            <select id="timbre" bind:value={timbre}>
+              <option value="m">bouche fermée</option>
+              <option value="o">« o »</option>
+              <option value="a">« a », celui d'avant</option>
             </select>
           </label>
           <label class="case" for="esquisse">
@@ -640,7 +691,7 @@
   }
   .reglages > div {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
     gap: 4px 10px;
     font-size: 15px;
   }

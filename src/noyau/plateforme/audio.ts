@@ -56,8 +56,12 @@ type Voyelle = Exclude<Timbre, "sinus" | "triangle">;
  * doublées pour adoucir les résonances), une part de l'onde brute, pour que toutes les harmoniques
  * restent et puissent battre, et un gain qui ramène chaque voyelle au même volume moyen : −12 dB
  * efficaces à volume 1, entre 80 et 460 Hz.
+ * La bouche fermée (`m`) est plus ronde : des résonances larges, presque rien au-dessus de 1,5 kHz, et
+ * moins d'onde brute (`brut`).
  */
-const VOYELLES: Readonly<Record<Voyelle, { formants: readonly Formant[]; gain: number }>> = {
+const VOYELLES: Readonly<
+  Record<Voyelle, { formants: readonly Formant[]; gain: number; brut?: number }>
+> = {
   a: {
     formants: [
       [650, 160, 0],
@@ -97,6 +101,15 @@ const VOYELLES: Readonly<Record<Voyelle, { formants: readonly Formant[]; gain: n
       [2700, 200, -17],
     ],
     gain: 1,
+  },
+  m: {
+    formants: [
+      [420, 200, 0],
+      [780, 240, -7],
+      [2600, 200, -30],
+    ],
+    gain: 0.79,
+    brut: 0.12,
   },
 };
 const BRUT = 0.25;
@@ -965,7 +978,7 @@ function creerTimbre(
   oscillateur.type = "sawtooth";
   sortie.gain.value = voyelle.gain;
   const brut = contexte.createGain();
-  brut.gain.value = BRUT;
+  brut.gain.value = voyelle.brut ?? BRUT;
   oscillateur.connect(brut).connect(sortie);
   noeuds.push(brut);
   for (const [f, largeur, decibels] of voyelle.formants) {

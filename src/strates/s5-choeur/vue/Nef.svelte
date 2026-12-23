@@ -44,6 +44,7 @@
     fige = [],
     affiner = true,
     solution = null,
+    joints = true,
     noms = [],
     regler,
   }: {
@@ -61,6 +62,8 @@
     affiner?: boolean;
     /** Le jouet montre où était la bonne hauteur. */
     solution?: { barre: number; hauteur: number } | null;
+    /** Les joints du mur, à chaque hauteur de bourdon. */
+    joints?: boolean;
     noms?: readonly string[];
     regler: (barre: number, hauteur: number, geste: "lacher" | "cran" | "tirer") => void;
   } = $props();
@@ -336,6 +339,16 @@
         />
       {/if}
 
+      {#if joints}
+        <!-- Le mur est bâti en assises hautes comme le bourdon : le double est au deuxième joint. -->
+        {#each { length: Math.floor(HAUTEUR_MAX) }, k (k)}
+          <path class="joint" d="M0 {y(k + 1)}H{largeur}" />
+          {#each { length: Math.ceil(largeur / unite) + 1 }, m (m)}
+            <path class="joint fin" d="M{(m + (k % 2) / 2) * unite * 1.5} {y(k + 1)}V{y(k)}" />
+          {/each}
+        {/each}
+      {/if}
+
       {#if choisie !== null && reglable(choisie)}
         {#each reperes as r (r)}
           <path
@@ -491,6 +504,15 @@
   }
   .baie.choisie {
     opacity: 1;
+  }
+  .joint {
+    fill: none;
+    stroke: var(--joint-vif);
+    stroke-width: 2;
+  }
+  .joint.fin {
+    stroke: var(--joint);
+    stroke-width: 1.5;
   }
   .repere {
     stroke: var(--craie-pale);

@@ -4,6 +4,8 @@ export const PALETTE = {
   pierre: "#0f1530",
   "pierre-claire": "#1b2448",
   joint: "#2c3763",
+  /** Les joints des assises, qui se lisent : 3,1:1 sur la pierre. */
+  "joint-vif": "#5667a3",
   craie: "#e6e4f0",
   "craie-pale": "#a9adcb",
   or: "#f2c552",

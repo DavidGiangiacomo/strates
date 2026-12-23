@@ -730,6 +730,18 @@ describe("les voix", () => {
     expect(oscillateur!.sorties).toHaveLength(4);
   });
 
+  it("chantent bouche fermée : moins d'onde brute, et presque pas d'aigu", () => {
+    const brutDe = (timbre: "a" | "m") => {
+      const { banque, contexte } = moteurOuvert();
+      banque.voix("p1", { frequence: 220, volume: 0.5, timbre });
+      const [oscillateur] = contexte.de(OscillateurSimule);
+      const brut = oscillateur!.sorties.find((n) => n instanceof GainSimule) as GainSimule;
+      return { brut: brut.gain.value, formants: contexte.de(FiltreSimule).length };
+    };
+    expect(brutDe("a")).toEqual({ brut: 0.25, formants: 3 });
+    expect(brutDe("m")).toEqual({ brut: 0.12, formants: 3 });
+  });
+
   it("respirent : une houle lente module leur volume", () => {
     const { banque, contexte } = moteurOuvert();
     banque.voix("p1", { frequence: 220, volume: 0.5, souffle: 0.4 });
