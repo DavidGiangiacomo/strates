@@ -1,18 +1,39 @@
 # Strate 5 — Le chœur
 
-*Fiche de design, issue [#7](https://github.com/DavidGiangiacomo/strates/issues/7). Première version, écrite avant le MVP : elle sera révisée après lui ([#63](https://github.com/DavidGiangiacomo/strates/issues/63)). Les chiffres viennent d'une simulation grossière de sept profils de joueur (§ 4), à refaire avec le simulateur headless quand la boucle sera codée ([#71](https://github.com/DavidGiangiacomo/strates/issues/71), [#102](https://github.com/DavidGiangiacomo/strates/issues/102)).*
+*Fiche de design, issue [#7](https://github.com/DavidGiangiacomo/strates/issues/7), révisée par [#63](https://github.com/DavidGiangiacomo/strates/issues/63) après la bible narrative ([#43](https://github.com/DavidGiangiacomo/strates/issues/43)), le design de la Compréhension ([#44](https://github.com/DavidGiangiacomo/strates/issues/44)), le catalogue des objets ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) et la [fiche du réseau](strate-4.md). Les chiffres viennent d'une simulation grossière de onze profils de joueur (§ 4), à refaire avec le simulateur headless quand la boucle sera codée ([#71](https://github.com/DavidGiangiacomo/strates/issues/71), [#102](https://github.com/DavidGiangiacomo/strates/issues/102)).*
 
-*Choix proposés le 13 octobre 2026, à trancher à la relecture :*
+*Choix tranchés le 23 décembre 2026 :*
+- *la retenue se met à l'épreuve : la lueur monte dès le premier accord plein et retombe à chaque achat ; après le point d'orgue, la **foule** se presse au porche, et les rangs coûtent dix fois moins jusqu'au seuil (§ 4) ;*
+- *on **vise en silence** : pendant qu'on tire une barre, rien ne tremble et le pupitre se tait. Le chœur répond au lâcher, et le battement se suit au cran (§ 3) ;*
+- *trois actes propres : à l'œil (4), l'accord riche (2), la retenue (2) (§ 7).*
+
+*Choix proposés, à trancher à la relecture :*
 - *la hauteur d'une barre **est** la note que chante le pupitre : régler un rapport de hauteurs, c'est accorder ;*
 - *acheter dérange : un pupitre qui reçoit un rang **détonne**, et il faut le réaccorder ;*
 - *le seuil demande **le point d'orgue**, le dernier achat de la strate, puis l'accord plein tenu 90 s ;*
 - *à l'écran de fouille, la valeur s'écrit en barres, et les points restent des chiffres ;*
 - *le chœur n'expose aucune formule ;*
-- *l'absence fait venir des Voix, mais ne compte pas dans les 90 s.*
+- *l'absence fait venir des Voix, mais ne compte pas dans les 90 s ;*
+- *le bourdon chante à 92,6 Hz, une fois et demie la note de la citerne du réseau (§ 6) ;*
+- *la nef se dessine en SVG, et non en Canvas (§ 6).*
 
 *Renvois : « §6 » désigne une section du [design doc](../design-doc.md), « § 6 » une section de cette fiche.*
 
-Le design doc demande de concevoir cette strate avant les autres : avec les caves, c'est la plus originale, et « si celles-là ne tiennent pas, le concept ne tient pas ». **L'avis est au § 12 : elle tient sur le papier, à deux conditions qu'un prototype doit vérifier.**
+Le design doc demandait de concevoir cette strate avant les autres : avec les caves, c'est la plus originale, et « si celles-là ne tiennent pas, le concept ne tient pas ». **L'avis est au § 12 : elle tient sur le papier, à deux conditions qu'un jouet doit vérifier au début de [#71](https://github.com/DavidGiangiacomo/strates/issues/71).**
+
+### Ce que la révision change
+
+**Le test du MVP n'a pas eu lieu** : le projet continue sans lui ([D-008](../decisions.md)), et son compte rendu est vide. Les enseignements viennent donc des strates codées depuis et de leurs joueurs automatiques.
+
+| Ce qu'on a appris | Où | Ce que le chœur en fait |
+|---|---|---|
+| Une règle que rien ne met à l'épreuve reste ignorée | la fiche elle-même : la première version ne cassait jamais la tenue | la lueur dès le premier accord plein, puis la foule au porche (§ 4) |
+| La seconde moitié d'une strate se vide | les caves, avant les rations ([#163](https://github.com/DavidGiangiacomo/strates/issues/163)) | de 4 à 9 décisions par tranche de 10 minutes, jusqu'au bout (§ 4) |
+| Un acte doit distinguer qui a compris | l'atelier : « le seuil sans limer », presque impossible, a quitté le barème ([#96](https://github.com/DavidGiangiacomo/strates/issues/96)) | le joueur naturel gagnait « les neuf rapports » sans y penser, et les deux meilleurs profils le manquaient. Il est remplacé (§ 7) |
+| Un signal qui désigne la réponse remplace la recherche | le réseau : le carnet nomme le goulot, mais plus tard ([fiche](strate-4.md), § 12) | on vise en silence : la barre ne dit rien tant qu'on la tient (§ 3) |
+| Les tenues se jouent en présence | le réseau et ses cinq minutes ([fiche](strate-4.md), § 10) | la même règle, déjà écrite ici (§ 10) |
+
+La révision corrige aussi une erreur. Le tremblement devait suivre le vrai battement acoustique, plafonné à trois par seconde. Or une paire fausse bat de 2 à 15 fois par seconde : à l'écran, le tremblement serait resté presque toujours au plafond, et le joueur ne l'aurait pas vu ralentir. Il suit désormais l'écart (§ 6).
 
 ## 1. Identité
 
@@ -21,29 +42,37 @@ Le design doc demande de concevoir cette strate avant les autres : avec les cave
 | Verbe | accorder |
 | Ressource | Voix |
 | Unité et notation | **Aucun chiffre, nulle part dans la strate.** Une quantité est une barre : sa hauteur, sa largeur, son éclat. Un prix est une jauge qui se remplit. Une comparaison est un rapport entre deux barres, qu'on lit à l'œil. Aucune autre strate n'écrit ses quantités sans nombres (I1). |
-| Ordre de grandeur final | Sans nombres. En interne, ≈ 10¹⁰ Voix venues : 1,5 × 10¹⁰ au seuil en simulation. C'est entre les 10¹⁵ du réseau et les 10²⁰ de la dette, et le joueur n'en sait rien (I3). |
-| Durée cible | 2 h avec les objets d'un jeu correct ; en simulation, 2 h 20 sans aucun artefact (§ 4, § 8). |
+| Ordre de grandeur final | Sans nombres. En interne, ≈ 10¹⁰ Voix venues : 1,5 × 10¹⁰ au seuil en simulation (§ 9). C'est entre les 10¹⁵ du réseau et les 10²⁰ de la dette, et le joueur n'en sait rien (I3). |
+| Durée cible | 2 h ; en simulation, 1 h 54 avec les objets d'un jeu correct, et 2 h 19 sans aucun artefact (§ 4, § 8). |
 | κ à l'entrée → à la sortie | 55 → 70, au mieux |
 
 **Le vocabulaire.**
 - Un **pupitre** est un groupe de chanteurs qui tient une note. À l'écran, c'est une barre verticale. Le chœur en compte huit au plus : le **bourdon**, qui ne bouge jamais, et sept autres.
 - La **hauteur** d'un pupitre est sa note, et c'est la hauteur de sa barre. Le bourdon vaut 1 ; les autres se règlent entre 1 et 4,2 fois le bourdon.
 - Les **rangs** d'un pupitre sont ses rangées de chanteurs, et la largeur de sa barre.
-- Les **Voix** sont les gens qui viennent chanter : un chœur juste en attire. Celles qui arrivent attendent d'être placées. Les placer est la seule dépense de la strate.
+- Les **Voix** sont les gens qui viennent chanter : un chœur juste en attire. Celles qui arrivent attendent au **porche** d'être placées. Les placer est la seule dépense de la strate.
+- L'**accord plein** : aucune paire n'est fausse ni confondue, et tous les pupitres qui chantent sont liés par des paires justes, directement ou de proche en proche.
+- La **lueur** monte dans la nef tant que l'accord est plein, en 90 secondes. Elle retombe à la première paire fausse, et à chaque achat.
 
 ## 2. La civilisation
 
-Un peuple qui chantait ensemble, et qui ne comptait pas. Il ne savait pas combien il était : il savait si c'était juste. Ses seules mesures étaient des rapports : cette voix, deux fois plus haute que celle-là ; ce pupitre, une fois et demie cet autre.
+*D'après la bible narrative ([`bible.md`](../bible.md), § 4).*
+
+Un peuple qui chantait juste, et qui ne comptait pas. Il ne savait pas combien il était : il savait si c'était juste. Ses seules mesures étaient des rapports : cette voix, deux fois plus haute que celle-là ; ce pupitre, une fois et demie cet autre. On reconnaît le chant à plusieurs voix, le bourdon, la nef voûtée, les intervalles justes.
 
 Il optimisait **la justesse**. Un chœur juste attirait des voix, les voix nouvelles dérangeaient l'accord, et il fallait le refaire, plus large. Tout son savoir tenait dans ce geste : faire entrer, puis accorder.
 
-Il a fini par saturation. Un jour, l'accord a été plein : huit pupitres, tous liés, plus rien de faux. Y ajouter une voix l'aurait défait. Ils l'ont tenu, et ils n'ont plus rien ajouté. C'est la première civilisation du jeu dont le dernier geste a été de s'abstenir.
+Il a fini par saturation. Un jour, l'accord a été plein : huit pupitres, tous liés, plus rien de faux. Y ajouter une voix l'aurait défait. Dehors, on se pressait encore pour entrer. Ils ont tenu, et ils n'ont plus rien ajouté. C'est la première couche du jeu dont le dernier geste a été de s'abstenir.
 
-La bible narrative ([`bible.md`](../bible.md), § 4) en donne la suite : sa voix, ses mots, ses traces, et ce qu'il a trouvé sous la nef, des tablettes dont il a pavé le sol, face écrite contre la terre.
+- **Sa voix** : les indications qu'on donne à un chœur pour le mener. Des infinitifs et des adverbes, jamais une phrase, aucun chiffre. Ce sont des mots dits : ce peuple n'écrivait pas.
+- **Ses mots** : tenir, plus haut, plus bas, sans presser, ensemble, juste, le double. Ni quinte, ni quarte, ni octave : ce sont des chiffres déguisés. Cette fiche s'en sert parfois, pour nous ; le jeu, jamais.
+- **La nef** est la salle voûtée que les fontainiers du réseau ont trouvée en creusant leur dernier bassin, et dont ils ont fait une citerne. Aucun texte ne le dit. Le bourdon, lui, s'accorde avec elle (§ 6).
+- **Ses restes** : des tablettes couvertes de signes, trouvées sous la nef. Il en a pavé le sol, face écrite contre la terre : ce sont les tablettes de la dette. Il ne les nomme pas, puisqu'il ne lit pas. Le pavement se dessine au pied des barres (§ 6).
+- **Ce qu'il a compris des objets du réseau** : il les a nommés par un son ou un geste, le grave qui dure, ce qui tient (§ 8).
 
 ## 3. Boucle courte
 
-On ne produit pas, on n'achète pas plus gros : on **accorde**. Le chœur attire des Voix selon sa justesse. On les place dans les pupitres, ce qui les fait détonner, et on réaccorde. La boucle tient en trois temps : **placer, écouter, régler**.
+On ne produit pas, on n'achète pas plus gros : on **accorde**. Le chœur attire des Voix selon sa justesse. On les place dans les pupitres, ce qui les fait détonner, et on réaccorde. La boucle tient en trois temps : **placer, viser, affiner**.
 
 ### Les rapports justes
 
@@ -65,20 +94,20 @@ Deux pupitres sont dans un rapport juste quand leurs hauteurs sont entre elles c
 
 | État | Écart | Facteur m | À l'écran et à l'oreille |
 |---|---|---|---|
-| **juste** | x ≤ 1, autour d'un rapport juste | de 2 (pur) à 1 : `2 − x` | un arc relie les deux barres ; le son est lisse |
+| **juste** | x ≤ 1, autour d'un rapport juste | de 2 (pur) à 1 : `2 − x` | un arc relie les deux barres, d'autant plus net que la paire est pure ; le son se pose |
 | **fausse** | 1 < x ≤ 3 | descend jusqu'à 0,5 à x = 2, puis remonte à 1 | les deux barres battent : leur sommet tremble, le son aussi |
 | **étrangère** | x > 3 | 1 | rien |
 | **confondue** | x ≤ 1, autour de l'unisson | 1 | les deux barres ont la même hauteur |
 
 - Juste au-delà de l'unisson, la paire est fausse elle aussi : deux voix presque à la même hauteur battent plus que toutes les autres.
-- Les neuf rapports comptent autant. C'est le plus simple à lire ; l'équilibrage dira s'il faut que les rapports difficiles rapportent davantage (§ 13).
+- **Les neuf rapports comptent autant.** Un quadruple se trouve en deux secondes, un cinquième de plus en vingt. Mais les rapports faciles sont vite pris, et les derniers pupitres obligent à chercher les autres : la difficulté vient sans règle de plus.
 
 ### Ce que le chœur attire
 
 `Voix par seconde = Σ ampleur(p) × résonance(p)`, sur tous les pupitres.
 - **L'ampleur** d'un pupitre vaut `1,5^rangs`.
 - **Sa résonance** est le produit des facteurs m de ses paires avec les sept autres. Un pupitre juste avec cinq autres porte 32 fois plus que seul ; un pupitre faux avec deux autres, quatre fois moins.
-- La résonance d'un pupitre est son **éclat** à l'écran : un pupitre bien lié brille, un pupitre faux est terne. On voit lequel cloche.
+- La résonance d'un pupitre est son **éclat** à l'écran : un pupitre bien lié brille, un pupitre faux est terne. On voit lequel cloche, et lequel gagnerait à chanter ailleurs.
 
 Les Voix venues s'ajoutent au cumul (la valeur convertible, § 9) et aux **Voix qui attendent**, que le joueur place.
 
@@ -88,27 +117,49 @@ Il y a quatre choses à faire des Voix qui attendent. Chacune a sa jauge, qui se
 
 | Id | Geste | Prix, en Voix | Effet |
 |---|---|---|---|
-| `rang` | un rang de plus dans un pupitre | `10 × 2,05^rangs` du pupitre | son ampleur × 1,5 ; **le pupitre détonne** |
+| `rang` | un rang de plus dans un pupitre | `10 × 2,05^rangs` du pupitre ; dix fois moins entre le point d'orgue et le seuil (§ 4) | son ampleur × 1,5 ; **le pupitre détonne** |
 | `pupitre` | faire entrer un pupitre | 7 100, 230 000, 3,3 × 10⁶, 2,9 × 10⁷, 2,4 × 10⁸, 10⁹ (du 3ᵉ au 8ᵉ) | il entre faux, aussi large que le plus mince |
 | `ecoute` | l'écoute d'un pupitre | 81 000, 1,2 × 10⁶, 10⁷, 8,4 × 10⁷, 3,5 × 10⁸, 1,1 × 10⁹, 3,2 × 10⁹ (de la 1ʳᵉ à la 7ᵉ) | un pupitre qui s'écoute revient seul à sa place |
-| `orgue` | le point d'orgue | 2,3 × 10⁹ | l'accord plein commence à compter (§ 4) |
+| `orgue` | le point d'orgue | 2,3 × 10⁹ | la lueur repart du sol, et peut fermer la voûte (§ 4) |
 
 - **Détonner.** Le pupitre qui reçoit un rang glisse de 25 à 60 cents, vers le haut ou vers le bas, tiré par la graine. C'est toujours assez pour sortir de la marge : ses paires justes deviennent fausses. Le bourdon ne détonne pas.
 - **L'entrée d'un pupitre.** Il entre à une hauteur tirée par la graine, fausse avec au moins un autre et juste avec aucun. Il a autant de rangs que le pupitre le plus mince : il compte tout de suite.
-- **L'écoute.** Elle apparaît avec le quatrième pupitre. Un pupitre qui s'écoute et qui détonne revient en 6 secondes là où le joueur l'avait posé. Il sonne faux pendant ce temps, mais il n'y a plus rien à faire.
+- **L'écoute.** Elle apparaît avec le quatrième pupitre. Un pupitre qui s'écoute et qui détonne revient au bout de 6 secondes là où le joueur l'avait posé. Il sonne faux pendant ce temps, mais il n'y a plus rien à faire.
 - **Un rang appartient à un pupitre**, et chaque pupitre a son prix. Le rang le moins cher est toujours celui du pupitre le plus mince : le chœur s'élargit de partout.
 - Tous les prix sont à régler à l'équilibrage ([#102](https://github.com/DavidGiangiacomo/strates/issues/102)).
 
 ### Régler
 
-- **Tirer** le sommet d'une barre la règle en gros, à la souris ou au doigt.
-- **La molette**, ou les flèches haut et bas sur un pupitre choisi au clavier, la règlent finement : 2 cents par cran, 10 avec Maj. Sur un écran tactile, deux boutons au pied de la barre font de même.
-- Régler ne coûte rien, et rien n'empêche de régler pendant qu'un pupitre revient.
-- **À l'œil d'abord, à l'oreille ensuite.** On pose la barre à peu près au double, ou à une fois et demie. Puis on regarde le battement : il ralentit quand on approche, et s'arrête quand c'est juste. C'est le geste d'accorder une guitare.
+Régler ne coûte rien, et rien n'empêche de régler pendant qu'un pupitre revient. Le geste a deux temps : l'œil, puis l'oreille.
+
+1. **Viser.** On tire le sommet d'une barre, à la souris ou au doigt. Tant qu'on la tient, le pupitre se tait, et rien ne tremble : la nef ne dit pas où l'on en est.
+2. **Lâcher.** Le chœur répond :
+
+   | La barre tombe, avec un autre pupitre | La réponse |
+   |---|---|
+   | dans la marge (15 cents, 0,9 %) | un arc : c'est juste, du premier coup |
+   | à moins de 45 cents (2,6 %) | les deux barres battent : presque |
+   | à moins de 100 cents (5,9 %) du bourdon ou de la dernière barre touchée | une **esquisse** : un arc en pointillé, qui s'efface en deux secondes. Il y a quelque chose tout près |
+   | plus loin | rien |
+
+3. **Affiner.** La molette, les flèches haut et bas, ou deux boutons au pied de la barre choisie, déplacent la barre de 2 cents par cran, et de 10 avec Maj. Un bouton ou une touche tenus répètent huit crans par seconde. Ici, tout répond en direct : le battement ralentit quand on approche, et s'arrête quand c'est juste. C'est le geste d'accorder une guitare.
+
+- **Pourquoi en silence.** Si la barre répondait pendant qu'on la tire, il suffirait de la balayer de bas en haut, jusqu'à ce que ça s'arrête. L'œil n'aurait rien à estimer, et la promesse du §5 serait fausse.
+- **L'esquisse** n'est qu'un signal : elle ne change pas les Voix. Elle ne parle que du bourdon et de la dernière barre touchée, comme les repères (§ 7) ; sinon, huit pupitres en couvriraient la nef.
+- **Où tombe un premier lâcher**, selon l'erreur de l'œil, c'est-à-dire l'écart type de ce qu'il vise. Cette erreur est une hypothèse : le jouet la mesurera (§ 12).
+
+  | Erreur de l'œil | Juste du premier coup | Bat, ou juste | Une réponse au moins |
+  |---|---|---|---|
+  | 3 % | 25 % | 68 % | 97 % |
+  | 5 % | 18 % | 51 % | 86 % |
+  | 8 % | 15 % | 42 % | 75 % |
+  | au hasard | 10 % | 29 % | 60 % |
+
+  Sans l'esquisse, un œil qui se trompe de 5 % n'obtiendrait rien une fois sur deux. Avec elle, il obtient une réponse six fois sur sept.
 
 ### L'arrivée
 
-Le bourdon et un deuxième pupitre chantent déjà, sans aucun rang de plus. Le deuxième est posé 32 cents au-dessus d'une fois et demie le bourdon : la paire est fausse, et les deux barres battent. La première jauge de rang se remplit en 9 secondes.
+Le bourdon et un deuxième pupitre chantent déjà, sans aucun rang de plus. Le deuxième est posé 32 cents au-dessus d'une fois et demie le bourdon : la paire est fausse, et les deux barres battent. Ses deux boutons de réglage fin sont déjà là, à son pied : neuf crans la rendent juste, seize la rendent pure. La première jauge de rang se remplit en 9 secondes.
 
 ### État et actions, pour la boucle ([#71](https://github.com/DavidGiangiacomo/strates/issues/71))
 
@@ -119,35 +170,41 @@ interface Pupitre {
   ecoute: boolean;
   place: number;          // la hauteur où le joueur l'a posé : c'est là qu'il revient
   retour: number | null;  // secondes avant le retour d'un pupitre qui s'écoute
+  aViser: boolean;        // il est entré, ou a quitté un rapport tenu : son prochain lâcher compte (§ 7)
 }
 
 interface EtatChoeur {
+  temps: number;                 // secondes simulées depuis l'arrivée, absences comprises
   pupitres: Pupitre[];           // le bourdon d'abord, puis dans l'ordre d'entrée
   attente: number;               // les Voix qui attendent d'être placées
   cumul: number;                 // toutes les Voix venues : la valeur convertible
   orgue: boolean;                // le point d'orgue est acquis
-  tenue: number;                 // secondes d'accord plein tenu, depuis le point d'orgue
+  lueur: number;                 // secondes d'accord plein, de 0 à 90, en présence du joueur
+  retombee: boolean;             // la lueur est retombée depuis le point d'orgue (§ 7)
   seuilAtteintA: number | null;  // valeur de `temps` au seuil
-  temps: number;                 // secondes simulées depuis l'arrivée, absences comprises
-  rapportsTenus: string[];       // les rapports justes déjà tenus : leurs repères (§ 7)
+  tenues: Record<string, number>; // secondes tenues par chaque rapport juste, jusqu'à 5 : son repère
+  aLoeil: string[];              // les rapports approchés du premier lâcher (§ 7)
+  objets: string[];              // les objets d'en haut qui agissent ici
+  multiplicateurs: { bourdon: number; tenue: number }; // artefacts, relus à chaque tick
   alea: EtatAlea;                // les entrées et les glissements
-  multiplicateurs: { bourdon: number; tenue: number };  // artefacts, relus à chaque tick
 }
 
 type ActionChoeur =
-  | { type: "regler"; pupitre: number; hauteur: number }
+  | { type: "regler"; pupitre: number; hauteur: number; geste: "lacher" | "cran" }
   | { type: "rang"; pupitre: number }
   | { type: "pupitre" }
   | { type: "ecoute"; pupitre: number }
   | { type: "orgue" };
 ```
 
-- **`tick(dt)`** ajoute les Voix venues, fait avancer les retours, et compte la tenue. Entre deux actions, la production ne change qu'au retour d'un pupitre : le pas est coupé à ce moment-là.
+- **`tick(dt)`** ajoute les Voix venues, fait avancer les retours, les repères et la lueur. Tout achat remet la lueur à zéro. Entre deux actions, la production ne change qu'au retour d'un pupitre : le pas est coupé à ce moment-là.
 - **`pasMax`** vaut 1 s.
-- **`regler`** borne la hauteur entre 1 et 4,2. La vue en envoie une par tick au plus pendant un glisser.
+- **`regler`** borne la hauteur entre 1 et 4,2. Tant que le joueur tient la barre, la vue la déplace seule : une action part au lâcher, une à chaque cran.
+- **`absence`** est un calcul direct (§ 10). **`seuil`** est atteint quand la lueur ferme la voûte (§ 4). **`valeurConvertible`** rend `cumul`.
 - La borne haute est à 4,2, et non à 4 : une barre poussée au maximum ne tombe sur aucun rapport juste.
 - Un achat impossible est ignoré sans erreur.
 - **Seul aléatoire** : la hauteur d'entrée d'un pupitre et le glissement d'un pupitre qui détonne. Il passe par la graine de la strate.
+- **`releve`**, pour la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)) : le temps, les pupitres, les paires justes et fausses, les rapports tenus, les lâchers et les crans, les rapports approchés à l'œil, la lueur et ses chutes. Il doit dire quand le joueur cesse d'acheter pour accorder : c'est la fin des dix minutes du §5.
 
 ## 4. Boucle moyenne et seuil de fouille
 
@@ -157,67 +214,76 @@ Les temps sont ceux du joueur « naturel » de la simulation, sans aucun artefac
 
 | Temps | Étape | Contenu |
 |---|---|---|
-| 0 – 7 min | Deux voix | Le bourdon et un pupitre. On découvre qu'une barre se tire, que le battement s'arrête à certaines hauteurs, et qu'un rang de plus le fait revenir. |
-| 7 – 36 min | Trois, puis quatre pupitres | Chaque pupitre qui entre doit s'accorder au bourdon **et** aux autres. Le double, le triple et le quadruple se trouvent à l'œil. L'écoute apparaît à 20 minutes. |
-| 36 – 84 min | Les rapports difficiles | Cinquième et sixième pupitres. Les rapports évidents sont pris : il faut un quart de plus, un tiers de plus. Certaines paires ne peuvent plus être justes : on choisit lesquelles. Les écoutes s'achètent une à une. |
-| 84 – 138 min | Le chœur plein | Septième et huitième pupitres. Il reste à trouver un accord où plus rien n'est faux, et à payer le point d'orgue. |
-| 138 – 140 min | La tenue | Quatre-vingt-dix secondes sans rien ajouter. |
+| 0 – 7 min | Deux voix | Le bourdon et un pupitre. On découvre qu'une barre se règle, que le battement s'arrête à certaines hauteurs, que la lueur monte alors, et qu'un rang de plus la fait retomber. |
+| 7 – 37 min | Trois, puis quatre pupitres | Chaque pupitre qui entre doit s'accorder au bourdon **et** aux autres. Le double, le triple et le quadruple se visent à l'œil. L'écoute apparaît à 20 minutes. |
+| 37 – 84 min | Les rapports difficiles | Cinquième et sixième pupitres. Les rapports évidents sont pris : il faut un quart de plus, un tiers de plus. Certaines paires ne peuvent plus être justes : on choisit lesquelles. Les écoutes s'achètent une à une. |
+| 84 – 138 min | Le chœur plein | Septième et huitième pupitres. Il reste à trouver un accord où plus rien n'est faux, à faire chanter ailleurs un pupitre terne, et à payer le point d'orgue. |
+| 138 – 140 min | La tenue | Quatre-vingt-dix secondes sans rien ajouter, quand tout invite à ajouter. |
 
-La boucle moyenne du §3, c'est **l'entrée d'un pupitre** : six fois dans la strate, un inconnu arrive faux, et l'accord est à refaire, plus large. Entre deux entrées, on élargit le chœur rang par rang, et chaque rang redemande un réglage. Le joueur naturel fait 118 achats et 45 réglages. Après la première heure, il décide encore 5 à 8 fois par tranche de 10 minutes, et n'attend jamais plus de 5 min 30 entre deux achats.
+La boucle moyenne du §3, c'est **l'entrée d'un pupitre** : six fois dans la strate, un inconnu arrive faux, et l'accord est à refaire, plus large. Entre deux entrées, on élargit le chœur rang par rang, et chaque rang redemande un réglage. Le joueur naturel fait 118 achats et 45 réglages. Après la première heure, il décide encore 4 à 9 fois par tranche de 10 minutes, et n'attend jamais plus de 5 min 30 entre deux achats.
 
 ### Quel accord
 
 Un pupitre peut être juste avec le bourdon et faux, ou étranger, avec un autre. Huit pupitres font 28 paires, et elles ne peuvent pas toutes être justes.
-- **Au mieux : 21 paires justes sur 28**, par exemple avec les hauteurs 1, 6:5, 5:4, 3:2, 5:3, 2, 5:2 et 3. C'est le résultat d'une recherche exhaustive sur 63 hauteurs candidates.
+- **Au mieux : 21 paires justes sur 28**, par exemple avec les hauteurs 1, 6:5, 5:4, 3:2, 5:3, 2, 5:2 et 3. C'est le résultat d'une recherche exhaustive.
 - **L'accord qui vient naturellement** (1, 5:4, 4:3, 3:2, 2, 5:2, 3, 4) en a 19.
-- **Sept rapports justes pris au hasard** en donnent de 15 à 21.
+- **Sept rapports justes pris au hasard** en donnent de 15 à 21, et jamais une paire fausse : qui accorde tout sur le bourdon ne peut pas se tromper, seulement chanter moins bien.
 - **Qui accorde de proche en proche** se trompe. Trois « une fois et demie » empilées donnent 27:8 ; avec un pupitre à 10:3, tout proche, la paire est fausse, alors que chacun est juste avec son voisin. Il faut accorder sur le bourdon. C'est la comma des musiciens, et le jeu n'a aucune règle pour elle : elle sort des rapports.
+- **Un pupitre terne peut chanter ailleurs.** Le déplacer ne coûte rien. C'est ce qui sauve un accord pauvre (« En simulation », plus bas), et l'éclat des barres montre lequel déplacer.
+
+### La lueur
+
+Dès que l'accord est plein, à deux pupitres comme à huit, une lueur monte du sol le long de la voûte, en 90 secondes. Elle retombe d'un coup à la première paire fausse, et à tout achat, même celui d'un rang du bourdon, qui ne détonne pas, ou d'une écoute.
+- **Elle n'éclaire que les travées occupées** : une par pupitre qui chante. Avec trois pupitres, le reste de la nef est noir, et la voûte n'est jamais fermée. Avec huit, il manque encore la clé, tant que le point d'orgue n'est pas acquis.
+- **Elle ne rapporte rien.** Une variante où elle attirait des Voix a été simulée : attendre la lueur avant chaque achat y restait plus lent, la règle ne servait à personne, et elle aurait poussé à attendre.
+- **Elle enseigne la fin.** Le joueur naturel la voit retomber une centaine de fois avant le point d'orgue. Quand il faut enfin la garder, il sait déjà ce qui la fait monter, et ce qui la fait tomber.
 
 ### Le seuil
 
-- **Condition** : le point d'orgue acquis, puis l'**accord plein** tenu 90 secondes.
-- **L'accord plein** : les huit pupitres chantent, aucune paire n'est fausse ni confondue, et tous sont liés par des paires justes, directement ou de proche en proche.
-- **Tenir** : dès qu'une paire devient fausse, le compte repart de zéro. Or un rang de plus fait détonner. Tenir, c'est donc **ne plus rien ajouter**. Régler reste permis.
-- **Le point d'orgue** est le dernier achat de la strate, et le plus cher : il vient 27 minutes après le huitième pupitre. Il donne à la strate un dernier but, une fois le chœur au complet, et à la tenue un début qu'on a voulu. Simulée sans lui, la strate garde sa durée si le huitième pupitre coûte le double ; mais sa dernière étape dure alors 47 minutes d'un seul tenant, et les points tombent à la frontière entre 13 et 14.
+- **Condition** : le point d'orgue acquis, puis les huit pupitres et l'**accord plein** tenus 90 secondes, sans rien acheter. La lueur ferme la voûte.
+- **Le point d'orgue** est le dernier achat de la strate, et le plus cher : il vient 27 minutes après le huitième pupitre. Il donne à la strate un dernier but, une fois le chœur au complet, et à la tenue un début qu'on a voulu. La lueur repart alors du sol : on ne peut pas l'avoir gagnée d'avance.
+- **La foule au porche.** Au point d'orgue, tous ceux qui attendaient dehors veulent entrer : jusqu'au seuil, un rang coûte **dix fois moins**. Les jauges de rang se remplissent en moins de dix secondes, toutes à la fois, et une rumeur vient du porche. Il faut les laisser pleines. Tenir, c'est **ne plus rien ajouter** : un seul rang, et les 90 secondes sont à refaire. Régler reste permis, tant qu'aucune paire ne devient fausse.
+- **Personne n'est bloqué.** En simulation, le joueur obstiné, qui achète tout ce qu'il peut et n'apprend jamais, fait retomber la lueur 57 fois. Puis les rangs deviennent trop chers pour se remplir en 90 secondes, même au dixième : il franchit le seuil quand même, 37 minutes plus tard, et finit en 3 h 02. Celui qui comprend à la troisième chute n'y perd qu'une minute ou deux.
 - **Une fois atteint**, le seuil le reste.
 - **Ce qu'il dit de la civilisation** : elle ne voulait pas le chœur le plus grand, elle voulait un accord auquel on ne puisse plus rien ajouter. Le seuil se franchit en s'abstenant.
-- **Pas d'accumulation seule (I4)** : accumuler défait l'accord. En simulation, le joueur qui achète tout et ne règle rien a cinq pupitres après trois heures, et six après cinq. Celui qui accorde mais n'élargit jamais attend le troisième pupitre 36 minutes, au lieu de 7, et n'en voit pas d'autre en cinq heures.
+- **Pas d'accumulation seule (I4)** : accumuler défait l'accord. En simulation, le joueur qui achète tout et ne règle rien a cinq pupitres après trois heures. Celui qui accorde mais n'élargit jamais attend le troisième pupitre 36 minutes, au lieu de 7, et n'en voit pas d'autre en cinq heures.
 - **Issues** : une seule.
-- **L'objectif n'est jamais affiché comme tel.** Quand l'accord est plein et le point d'orgue acquis, une lueur monte le long de la voûte, en 90 secondes. Elle retombe au premier battement. Le joueur voit ce qui la fait monter, et ce qui la fait tomber.
-
-**Une réserve, mesurée** : aux prix de cette fiche, la retenue n'est jamais mise à l'épreuve. Le joueur qui vient de payer le point d'orgue n'a plus rien à dépenser, et rien ne redevient abordable en 90 secondes. En simulation, un joueur qui achète dès qu'il peut ne casse jamais la tenue, avec ou sans point d'orgue. La règle « ne plus rien ajouter » est donc vraie, mais le joueur peut finir la strate sans l'avoir rencontrée. C'est le défaut le plus net de cette version (§ 13, question 3).
+- **L'objectif n'est jamais affiché comme tel.** La lueur monte, et c'est tout.
 
 ### Après le seuil
 
-- Le chœur continue, et les Voix viennent encore. On peut encore élargir, et retenir ensuite.
-- Rester rapporte peu : aucun point de plus en 10 minutes, un en une heure, deux en deux heures (§ 9).
+- Le chœur continue, et les Voix viennent encore. La foule s'en va, et les rangs reprennent leur prix. On peut encore élargir, et retenir ensuite.
+- Rester rapporte peu : aucun point de plus en 10 minutes, un en une heure, deux en deux heures (§ 9). C'est pourquoi la foule ne reste pas : avec des rangs au dixième, une heure rapporterait deux points.
 - **Filet** : comme partout, si le joueur n'a pas creusé 5 minutes après le seuil, une fissure part du pied du bourdon et monte vers le bouton du bandeau (`src/noyau/logique/filet.ts`).
 
 ### En simulation
 
-Sept joueurs automatiques, sans aucun artefact. Le script est un brouillon en JavaScript, joint à l'issue ; il ne partage rien avec le code du jeu.
+Onze joueurs automatiques, sans aucun artefact, sur douze graines chacun : la durée du milieu, et les extrêmes quand ils s'écartent. Le script est un brouillon en JavaScript, qui reprend celui joint à [#7](https://github.com/DavidGiangiacomo/strates/issues/7) ; il ne partage rien avec le code du jeu.
 - Tous règlent un pupitre faux avant d'acheter autre chose, sauf le joueur réflexe.
-- Un réglage prend de 6 à 15 secondes, et s'arrête à 1 à 6 cents du rapport pur, selon le joueur.
+- Un réglage prend de 6 à 15 secondes, viser et affiner compris, et s'arrête à 1 à 6 cents du rapport pur, selon le joueur.
 
-| Profil | Jeu | Seuil | Points | Paires justes |
-|---|---|---|---|---|
-| parfait | le meilleur accord ; règle en 6 s, à 1 cent ; passe toutes les 2 s | 1 h 28 | 14 | 21 |
-| bon | le rapport le plus juste avec les autres, à chaque entrée | 2 h 05 | 14 | 21 |
-| naturel | le double, le triple, le quadruple, puis les autres ; passe toutes les 5 s | 2 h 20 | 14 (1,5 × 10¹⁰) | 19 |
-| apprend | réflexe jusqu'à 8 min, puis naturel | 2 h 19 | 14 | 19 |
-| distrait | naturel ; passe chaque minute, et achète alors par lots | 2 h 39 | 14 | 19 |
-| prudent | naturel ; ne dépense jamais plus du dixième de ce qui attend | 2 h 41 | 13 | 19 |
-| hasard | un rapport juste au hasard à chaque entrée, jamais revu | de 2 h 14 à 3 h 51 selon la graine | 14 | 15 à 21 |
-| réflexe | achète tout dès qu'il peut, ne règle rien | jamais | 10 ou 11 après 3 h | 0 à 4 |
+| Profil | Jeu | Seuil | Points | Paires justes | Lueur retombée après le point d'orgue |
+|---|---|---|---|---|---|
+| parfait | le meilleur accord ; règle en 6 s, à 1 cent ; passe toutes les 2 s | 1 h 28 | 14 | 21 | jamais |
+| bon | le rapport le plus juste avec les autres, à chaque entrée | 2 h 05 | 14 | 21 | jamais |
+| naturel | le double, le triple, le quadruple, puis les autres ; passe toutes les 5 s | 2 h 19 | 14 (1,5 × 10¹⁰) | 19 | jamais |
+| apprend | réflexe jusqu'à 8 min, puis naturel | 2 h 19 | 14 | 19 | jamais |
+| distrait | naturel ; passe chaque minute, et achète alors par lots | 2 h 41 | 14 | 19 | jamais |
+| prudent | naturel ; ne dépense jamais plus du dixième de ce qui attend | 2 h 41 | 13 | 19 | jamais |
+| impatient | naturel ; achète dès qu'il peut, et comprend la foule à la troisième chute | 2 h 26 | 14 | 19 | 3 fois |
+| obstiné | impatient, et ne comprend jamais | 3 h 02 | 15 ou 16 | 19 | 57 fois |
+| hasard | un rapport juste au hasard à chaque entrée, jamais revu | de 2 h 14 à 3 h 51 | 14 | 15 à 21 | jamais |
+| hasard, puis revoit | le même ; après une heure et demie, il déplace le pupitre le plus terne quand rien ne s'achète depuis trois minutes | de 2 h 14 à 3 h 00 | 14 | 20 ou 21 | jamais |
+| réflexe | achète tout dès qu'il peut, ne règle rien | jamais | 10 ou 11 après 3 h | 0 à 4 | — |
 
-- **La durée dépend de l'accord** : chaque paire juste double deux pupitres. Le joueur « hasard » montre le risque : sur 12 graines, 5 dépassent 3 h 15. Un vrai joueur revoit un accord qui stagne ; ce profil ne le fait jamais.
+- **La durée dépend de l'accord** : chaque paire juste double deux pupitres. Le joueur « hasard » dépasse 3 h 15 sur 5 graines sur 12. Mais il lui suffit de **revoir** son accord, même tard, pour rester sous 3 h 00 à tous les coups ; s'il le fait dès la première attente de deux minutes, il finit entre 2 h 05 et 2 h 24. L'interface doit donc montrer le pupitre terne, et dire qu'il se déplace (§ 6).
 - **Les points ne dépendent presque pas du jeu** : les prix fixent ce qu'il faut de Voix pour arriver au seuil. Bien jouer fait gagner du temps, pas des points (§ 9).
 
 ## 5. Le choc d'arrivée
 
-Le joueur arrive du réseau. Quatre strates lui ont appris trois réflexes :
+Le joueur arrive du réseau. Quatre strates lui ont appris trois réflexes, et la dernière les a renforcés ([fiche](strate-4.md), § 13) :
 - **lire le nombre** : chercher le compteur, la jauge chiffrée, le maillon le plus faible ;
-- **acheter dès qu'on peut** ;
+- **élargir** : dans le réseau, une conduite de plus réparait toujours quelque chose ;
 - **plus, c'est mieux** : relever ce qui est bas, pousser au maximum.
 
 Le chœur les prend tous les trois à contre-pied. Mais il ne punit pas : c'est la différence avec les caves. Ici, les vieilles habitudes ne font pas échouer. Elles ne mènent nulle part.
@@ -227,22 +293,23 @@ Le chœur les prend tous les trois à contre-pied. Mais il ne punit pas : c'est 
 1. **Il cherche le nombre.** Il n'y en a pas : ni au survol, ni dans les jauges. Des barres, deux qui tremblent, et un son qui bat.
 2. **Il achète.** La jauge au pied d'une barre est pleine en 9 secondes. Il clique : la barre s'élargit, glisse un peu, et le battement change. Il recommence. En simulation, le joueur réflexe fait 20 achats en dix minutes.
 3. **Il pousse une barre au maximum**, ou il la ramène à la hauteur du bourdon. Rien ne se passe : tout en haut, la paire est étrangère ; tout en bas, les deux voix se confondent, ou battent plus fort encore.
-4. **Le chœur n'avance pas.** Le troisième pupitre entre vers 10 minutes, faux, et rien ne brille. Il faut 38 minutes pour le quatrième, contre 20 au joueur qui accorde ; 99 pour le cinquième, contre 36. À 30 minutes, le joueur réflexe a attiré neuf fois moins de Voix ; à une heure, trente fois moins.
+4. **Le chœur n'avance pas.** Le troisième pupitre entre vers 10 minutes, faux, et rien ne brille. Il faut 39 minutes pour le quatrième, contre 20 au joueur qui accorde ; près de deux heures et demie pour le cinquième, contre 37 minutes. À 30 minutes, le joueur réflexe a attiré dix fois moins de Voix ; à une heure, quarante fois moins.
 
 ### Pourquoi ça échoue
 
-Dans le réseau, on relevait le maillon le plus faible, et chaque capacité de plus servait. Ici, **aucune barre n'est trop basse** : ce qui compte, c'est le rapport entre deux barres. Et **chaque achat défait ce rapport**. Acheter sans régler, c'est élargir un chœur faux. La grammaire du chœur tient en un ordre : **placer, puis accorder**.
+Dans le réseau, on relevait le maillon le plus faible, et chaque calibre de plus servait. Ici, **aucune barre n'est trop basse** : ce qui compte, c'est le rapport entre deux barres. Et **chaque achat défait ce rapport**. Acheter sans régler, c'est élargir un chœur faux. La grammaire du chœur tient en un ordre : **placer, puis accorder**.
 
 ### Comment il le comprend
 
 - **Quelque chose cloche dès la première seconde.** Deux barres tremblent, et le son bat. Rien ne dit quoi, mais c'est le seul mouvement de l'écran.
-- **Tirer une barre est le seul autre geste possible.** Dès qu'il la bouge, le battement change de vitesse. Il ralentit en approchant d'une fois et demie le bourdon, puis il s'arrête : un arc se pose entre les deux barres, elles s'éclairent, le son devient lisse, et les jauges se remplissent deux fois plus vite.
-- **L'achat suivant le défait sous ses yeux.** Le pupitre glisse, l'arc tombe, le battement revient. Il sait déjà le refaire.
-- **Il découvre qu'il voit juste.** « Le double » et « une fois et demie » se posent à l'œil, à peu de chose près. Le battement fait le reste. C'est la promesse du §5 : dix minutes de désorientation, puis la surprise d'estimer très correctement sans aucun chiffre.
+- **La barre est le seul autre objet qu'on puisse toucher.** Un cran, et le battement ralentit, ou s'emballe : il y a donc un bon côté. Neuf crans du bon côté, et il s'arrête : un arc se pose entre les deux barres, elles s'éclairent, le son se pose, les jauges se remplissent deux fois plus vite, et une lueur monte.
+- **S'il la tire, elle se tait.** Il la lâche plus haut : silence. Ailleurs : elle tremble. Il apprend que la nef répond, et qu'elle ne répond qu'à certaines hauteurs.
+- **L'achat suivant le défait sous ses yeux.** Le pupitre glisse, l'arc tombe, la lueur aussi, le battement revient. Il sait déjà le refaire.
+- **Il découvre qu'il voit juste.** Le troisième pupitre entre à 7 minutes. Il vise le double, à l'œil, et lâche : ça bat, tout près, ou c'est juste. C'est la promesse du §5 : dix minutes de désorientation, puis la surprise d'estimer très correctement sans aucun chiffre. Le silence du geste est là pour que cette surprise soit la sienne.
 
 ### Pourquoi c'est agréable, pas frustrant
 
-- **Rien ne se perd.** Aucune Voix ne repart, aucun pupitre ne se tait. Un chœur faux attire moins, c'est tout.
+- **Rien ne se perd.** Aucune Voix ne repart, aucun pupitre ne se tait pour de bon. Un chœur faux attire moins, c'est tout.
 - **Le premier accord est à une minute**, et il est simple : deux barres, un seul rapport, et la barre est déjà presque au bon endroit.
 - **La récompense est immédiate, et elle n'est pas un nombre** : un arc, de la lumière, un son qui se pose. Tout le monde sait d'avance ce qu'est une note fausse. La strate s'appuie sur ce savoir, pas sur un tutoriel.
 - **La correction ne demande aucun retour en arrière.** Le profil qui apprend à 8 minutes atteint le seuil en même temps que le joueur naturel.
@@ -259,68 +326,110 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
 - **Disposition** : **la nef**. Huit barres montent du sol, sur toute la hauteur de l'écran, le bourdon à gauche.
   - **La hauteur** d'une barre est sa note, en échelle linéaire : une barre deux fois plus haute chante l'octave. Le bourdon occupe un peu moins du quart de la hauteur.
   - **Sa largeur** montre ses rangs.
-  - **Son éclat** montre sa résonance.
-  - **Les arcs** : une paire juste est reliée par un arc fin, de sommet à sommet. Plus la paire est pure, plus l'arc est net. À mesure que le chœur s'accorde, les arcs se croisent et dessinent **une voûte**. L'accord plein est une voûte fermée.
-  - **Le battement** : le sommet de deux barres fausses tremble, au rythme du vrai battement acoustique, plafonné à 3 par seconde.
-  - **Le pied** de chaque barre porte sa jauge de rang ; un pupitre qui s'écoute porte un signe au sommet.
-  - **Le porche**, à droite : les Voix qui attendent, et les jauges du prochain pupitre, de la prochaine écoute et du point d'orgue.
+  - **Son éclat** montre sa résonance. À côté des autres, un pupitre mal lié est terne : c'est lui qu'on gagne à déplacer.
+  - **Les arcs** : une paire juste est reliée par un arc fin, de sommet à sommet. Plus la paire est pure, plus l'arc est net. À mesure que le chœur s'accorde, les arcs se croisent et dessinent **une voûte**.
+  - **La lueur** monte du sol, derrière les barres, travée par travée (§ 4). Avec le point d'orgue, elle rejoint la clé, et la voûte se ferme.
+  - **Le battement** : le sommet de deux barres fausses tremble, au rythme de leur **écart** : trois fois par seconde au plus loin, une fois par seconde au bord de la marge, puis plus du tout. Le vrai battement acoustique est trop rapide pour l'œil (« Le son », plus bas) ; et trois éclats par seconde sont la limite d'un écran sans danger.
+  - **L'esquisse** : au lâcher, un arc en pointillé, pâle, deux secondes (§ 3).
+  - **Le pied** de chaque barre porte sa jauge de rang et, sur la barre choisie, les deux boutons du réglage fin. Un pupitre qui s'écoute porte un signe au sommet.
+  - **Le porche**, à droite : les Voix qui attendent, et les jauges du prochain pupitre, de la prochaine écoute et du point d'orgue. Sur un téléphone, il passe sous la nef.
   - **Les repères** (§ 7) : de fines encoches sur la barre qu'on règle, aux hauteurs des rapports déjà tenus.
-- **Palette** : une pierre sombre, bleu nuit. Les barres ont les couleurs saturées d'un vitrail, une teinte par pupitre. Les arcs sont dorés. C'est la première strate en couleurs vives : la surface était blanc cassé, les caves brunes. L'atelier est un papier gris-vert au graphite ([fiche](strate-3.md), § 6), et le réseau, une pierre claire, du plomb et de l'eau bleu clair ([fiche](strate-4.md), § 6) : aucun des deux n'a ces couleurs.
+  - **Le pavement** : au pied des barres, des tablettes d'argile jointes, face contre terre. Un détail, qu'aucun texte ne relève (§ 2).
+- **Dessin** : en **SVG**. Huit barres, vingt-huit arcs au plus et une lueur ne demandent pas de Canvas. Et chaque barre reste un élément que le clavier et les lecteurs d'écran atteignent.
+- **Palette** : une pierre sombre, bleu nuit. Les barres ont les couleurs saturées d'un vitrail, une teinte par pupitre. Les arcs sont dorés. Aucune autre strate n'a ces couleurs : la surface est blanc cassé, les caves brunes ; l'atelier est un papier gris-vert au graphite ([fiche](strate-3.md), § 6), et le réseau, une pierre claire, du plomb et de l'eau bleu clair ([fiche](strate-4.md), § 6).
 - **Typographie** : presque aucun texte. Les rares mots (l'aide, les notes des jauges une fois levées) sont en petites capitales espacées, comme des indications sur une partition. **Aucun chiffre**, pas même dans l'aide.
 - **Mouvement** : vertical et lent. Les barres glissent, elles ne sautent pas.
-- **Sons** :
-  - chaque pupitre est une voix tenue, de synthèse, avec un timbre de voyelle ; le bourdon est grave, et le pupitre le plus haut reste dans le médium ;
-  - le battement s'entend parce qu'il est réel : deux sons presque justes battent d'eux-mêmes, et rien n'est simulé. Le moteur audio ([#46](https://github.com/DavidGiangiacomo/strates/issues/46)) en donne les moyens : des voix tenues de synthèse, aux timbres de voyelles, qui glissent et respirent (`son.voix`, [architecture](../architecture.md), § 5) ;
-  - une paire pure fait sonner un harmonique léger ;
-  - les voix respirent, le volume général reste bas, et le chœur se tait quand l'onglet est caché. Deux heures de notes tenues fatiguent : c'est un risque (§ 13) ;
-  - un navigateur ne joue aucun son avant un geste : le chœur commence au premier clic après un rechargement.
-- **Jouable sans le son.** Le battement, les arcs et l'éclat disent tout ce que dit l'oreille. Le son rend le réglage plus rapide et plus plaisant ; il ne porte aucune information qui manque à l'écran.
+- **Jouable sans le son.** Le battement, les arcs, l'éclat et la lueur disent tout ce que dit l'oreille. Le son rend le réglage plus rapide et plus plaisant ; il ne porte aucune information qui manque à l'écran.
 - **Accessibilité** :
   - *moins de mouvement* : le battement devient une hachure fixe au sommet des barres, plus serrée quand l'écart est grand ;
   - *couleurs* : aucune information ne tient à la teinte seule. Juste, c'est un arc ; faux, un tremblement ou une hachure ;
-  - *clavier* : tout se fait au clavier, pupitre par pupitre ;
+  - *clavier* : tout se fait au clavier, pupitre par pupitre. Les flèches règlent cran par cran, et le geste est alors tout entier à l'oreille ou au battement ;
   - *geste fin* : la marge fait 2 à 3 pixels pour une barre moyenne. Le réglage fin est donc un réglage au cran, pas un geste de précision.
-- **Ce qui la distingue** : pas un chiffre, presque pas un mot, et un écran qu'on peut jouer les yeux fermés ou le son coupé.
+- **Ce qui la distingue** : pas un chiffre, presque pas un mot, et un écran qu'on peut jouer le son coupé.
 - **À l'écran de fouille** (§ 9) : deux barres, dans la pierre et les couleurs du chœur.
+
+### Le son : ce qu'il demande au moteur
+
+Le moteur audio ([#46](https://github.com/DavidGiangiacomo/strates/issues/46) ; [architecture](../architecture.md), § 5) a déjà tout ce qu'il faut : des voix tenues de synthèse, aux timbres de voyelles, qui glissent et respirent (`son.voix`), des notes (`son.note`), et une banque d'effets calculés. **Rien n'est à y ajouter.** Les valeurs ci-dessous sont calculées sur les formants du moteur ; [#100](https://github.com/DavidGiangiacomo/strates/issues/100) les jugera à l'oreille.
+
+- **Une voix par pupitre** : `son.voix("pupitre-1", …)` à `"pupitre-8"`. Le battement s'entend parce qu'il est réel : deux sons presque justes battent d'eux-mêmes, par leurs harmoniques communes.
+- **Le bourdon chante à 92,6 Hz**, une fois et demie la note de la voûte du réseau (61,75 Hz, `NOTE_VOUTE` dans `src/strates/s4-reseau/vue/sons.ts`). La citerne et le chœur sont dans un rapport juste, et rien ne le dit. Le pupitre le plus haut chante à 389 Hz : toute la strate tient entre 80 et 460 Hz, où les voyelles du moteur ont été réglées au même volume. C'est aussi la note que la conduite qui chante fait entendre au seuil du réseau ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
+- **Tous les pupitres chantent « a »** (`timbre: "a"`). Pour qu'un rapport batte clairement, les deux voix doivent avoir la même force là où leurs harmoniques se rencontrent. Entre deux « a », c'est vrai des neuf rapports ; entre un « ou » et un « o », un cinquième de plus ne ferait battre que 9 % de ce qu'on entend, au lieu de 24. Les voix se distinguent par leur place, de gauche à droite (`panoramique`, de −0,6 à 0,6), et non par leur timbre.
+- **La vitesse du battement**, avec ce bourdon :
+
+  | Rapport | Au bord de la marge (15 cents) | Au plus loin (45 cents) | Profondeur |
+  |---|---|---|---|
+  | 2 : 1 | 1,6 par seconde | 4,9 | 14 dB |
+  | 3 : 2, 3 : 1 | 2,4 | 7,3 | 19 et 10 dB |
+  | 4 : 3, 4 : 1 | 3,2 | 9,8 | 22 et 7 dB |
+  | 5 : 4, 5 : 3, 5 : 2 | 4,0 | 12,2 | 25, 17 et 11 dB |
+  | 6 : 5 | 4,8 | 14,6 | 26 dB |
+
+  Tout reste sous vingt par seconde : au-delà, l'oreille n'entend plus un battement, mais une rugosité.
+  Entre 45 et 100 cents, le son bat encore, trop vite pour qu'on le suive : c'est ce que montre l'esquisse.
+- **L'oreille va plus loin que l'arc.** Dans la marge, la paire est juste et l'arc est posé, mais le son bat encore, de plus en plus lentement, jusqu'au rapport pur. L'œil lit la même chose dans la netteté de l'arc.
+- **Juste et faux ne se confondent pas** : juste, le son est posé, et une note légère sonne une fois sur l'harmonique commune (`son.note`, un sinus d'une seconde) ; faux, il bat.
+- **Le geste** :
+  - *viser* : la voix de la barre qu'on tient s'éteint (`volume: 0`, en 50 ms) ;
+  - *lâcher* : elle reprend à sa nouvelle hauteur, d'une attaque douce ;
+  - *affiner* : la barre choisie et le bourdon passent devant (volume 0,35), les autres derrière (0,1). À huit voix, on n'entendrait pas laquelle bat.
+- **Un pupitre qui s'écoute** chante faux six secondes, puis sa voix glisse à sa place en une demi-seconde (`glissement: 0.5`).
+- **La respiration** (`souffle: 0.3`) : la houle du moteur fait un tour en quatre à sept secondes. Elle est bien plus lente que le plus lent des battements d'une paire fausse : les deux ne se confondent pas.
+- **Les volumes** : 0,25 par voix au repos. À huit, le chœur s'entend vers −15 dB, loin du limiteur.
+- **La banque**, calculée comme celles des autres strates : un rang qui prend place, des pas sur l'argile ; un pupitre qui entre ; la lueur qui retombe, un souffle ; le point d'orgue ; la foule au porche, une rumeur sans voyelle, du point d'orgue au seuil ; la voûte qui se ferme.
+- **La fatigue de l'oreille** : deux heures de notes tenues. Après une minute sans un geste, le chœur passe en sourdine, deux fois moins fort, en dix secondes ; il revient au geste suivant. Du point d'orgue au seuil, jamais : ces 90 secondes s'écoutent (§ 10). Il se tait quand l'onglet est caché, comme partout.
+- **Le chœur commence au premier geste**, car aucun navigateur ne joue de son avant.
 
 ## 7. Opacité et Compréhension
 
 C'est « le pic de la mécanique de Compréhension » (§5), et pour une raison simple : ici, comprendre **est** le jeu. Ce que κ ne donnera jamais, le joueur doit le trouver seul : lire un rapport à l'œil.
 
-- **Jamais caché** : le battement, les arcs, l'éclat et la lueur de la tenue. Le seuil en dépend, et le chœur doit rester faux par maladresse, pas par ignorance.
+Au mieux, le joueur arrive avec κ = 55. Les joueurs automatiques du réseau en sortent avec 39 s'ils ont gardé leurs objets, et 48 s'ils n'en ont jamais emporté ; le prévoyant, avec 42 ou 51 ([`comprehension.md`](../comprehension.md), § 8). Le délai de levée vaut alors de 7 minutes et demie à 9 minutes et demie : ce sont les dix minutes de désorientation du §5.
+
+- **Jamais caché** : le battement, les arcs, l'éclat, la lueur et les jauges. Le seuil en dépend, et le chœur doit rester faux par maladresse, pas par ignorance.
 - **Jamais montré** : les nombres. Aucune valeur ne se lève, quel que soit κ : la strate est exemptée du délai pour toutes ses valeurs ([`comprehension.md`](../comprehension.md), § 4).
-- **Opaque à l'arrivée** :
-  - *les noms* : les pupitres, le rang, l'écoute et le point d'orgue sont des signes sans légende ;
-  - *les rôles* : ce que font les jauges, ce que veut dire un arc, ce que veut dire le tremblement ;
-  - *les repères* : il n'y en a aucun.
-- **Levé par l'usage** :
-  - le premier arc tenu 5 secondes donne aux arcs et au battement leur légende ;
-  - le premier rang donne son nom au rang ; la première écoute, à l'écoute ;
-  - **un rapport juste tenu 5 secondes laisse son repère** : désormais, la barre qu'on règle porte une encoche à la hauteur de ce rapport, par rapport au bourdon et par rapport à la dernière barre touchée. Neuf rapports, neuf repères. Les repères ne règlent rien : ils disent où chercher, et le battement dit quand on y est.
-- **Levé par le délai** `L(κ)` : les noms et les rôles. À κ = 55, c'est 7 minutes ; pour un jeu correct, qui arrive vers κ = 37, c'est 10 minutes. Ce sont les dix minutes de désorientation du §5.
-- **Exemptés du délai** : les repères. Ils ne viennent que de l'usage, ou d'un objet. Le délai dit ce que sont les choses ; il ne dit pas où poser les barres.
-- **Actes de compréhension** : 15 points, sur le barème de [`comprehension.md`](../comprehension.md), § 2.
+- **Jamais expliqué** : la lueur. Elle n'a pas de légende, même quand tout est levé.
 
-  | Acte | Définition | Points |
-  |---|---|---|
-  | sans aide | le seuil sans avoir ouvert l'aide | 4 |
-  | sans artefact | le seuil sans artefact actif | 3 |
-  | un rapport juste réglé à l'œil | poser un pupitre dans la marge d'un rapport qui n'a pas encore son repère, d'un seul glisser, sans réglage fin | 3 |
-  | les neuf rapports | avoir tenu au moins une fois chacun des neuf rapports justes | 2 |
-  | la tenue au premier essai | atteindre le seuil sans que la lueur soit jamais retombée | 3 |
+Ce qui peut être opaque sans nombres, ce sont les mots, et les encoches :
 
-- **Graphe de dépendances** :
-  - la hauteur de deux pupitres donne leur rapport, et le rapport donne l'état de la paire ;
-  - les paires d'un pupitre donnent sa résonance ; ses rangs, son ampleur ;
-  - l'ampleur et la résonance de tous les pupitres donnent les Voix qui viennent ;
-  - les Voix qui attendent paient les rangs, les pupitres, les écoutes et le point d'orgue ;
-  - un rang fait détonner : il renvoie à la hauteur. L'écoute ramène ;
-  - l'accord plein et le point d'orgue donnent la tenue, et la tenue le seuil.
-- **Formules exposées** : **aucune**. Le module n'implémente pas `formules()`.
-  - Une formule ramènerait des nombres dans la seule strate qui n'en montre pas.
-  - Une formule sans chiffres serait un repère, et les repères existent déjà : ce sont eux, les « formules réelles » du chœur, et on les gagne en jouant.
-  - Elle ne servirait presque à personne : à κ = 55, le meilleur joueur n'en verrait qu'une.
-  - C'est ce que prévoit déjà [`comprehension.md`](../comprehension.md), § 5. La question de [`architecture.md`](../architecture.md), § 9, est tranchée.
+| Élément opaque | À l'arrivée | Levé par l'usage | Par un objet | Délai |
+|---|---|---|---|---|
+| les noms : le pupitre, le rang, l'écoute, le point d'orgue | des signes sans légende | chacun à son premier achat | le doigt qui montre, le regard qui grossit | oui |
+| les rôles : ce que font les jauges | aucune note | chacun à son premier achat | le doigt qui montre | oui |
+| l'arc et le battement | ils se voient, sans légende | le premier arc tenu cinq secondes | le doigt qui montre | oui |
+| les repères : une encoche par rapport juste | aucun | un rapport juste tenu cinq secondes laisse le sien | ce qui monte : le double, une fois et demie ; la vanne qui compte : le double | **non** |
+
+- **Un repère** est une encoche sur la barre qu'on règle, à la hauteur d'un rapport déjà tenu, par rapport au bourdon et à la dernière barre touchée. Neuf rapports, neuf repères. Ils se voient même pendant qu'on tire la barre. Ils ne règlent rien : ils disent où chercher, et le chœur répond au lâcher.
+- **Le délai ne donne pas les repères** : il dit ce que sont les choses, il ne dit pas où poser les barres.
+
+**Les actes de compréhension propres**, 8 points sur les 15 du barème ([`comprehension.md`](../comprehension.md), § 2) :
+
+| Acte | Définition | Poids |
+|---|---|---|
+| À l'œil | trois rapports différents approchés du premier lâcher. Un pupitre vient d'entrer, ou de quitter un rapport tenu ; son premier lâcher le pose à moins de 45 cents d'un rapport avec le bourdon, alors qu'il en était à plus de 100, et que ce rapport n'a pas encore son repère | 4 |
+| L'accord riche | au seuil, 20 paires justes ou plus sur 28 | 2 |
+| La retenue | le seuil, sans que la lueur soit retombée depuis le point d'orgue | 2 |
+
+- S'y ajoutent les deux actes génériques, sans aide (4) et sans artefact (3).
+- **À l'œil** est le modèle de la famille ([`comprehension.md`](../comprehension.md), § 2) : trouver avant que le jeu ne le montre, c'est-à-dire avant le repère. Il ne demande pas de tomber juste, ce que personne ne fait à coup sûr, mais d'assez près pour que l'oreille prenne le relais. Un rapport peut venir par chance, trois non. Sur les six entrées de la strate, un œil qui se trompe de 3 % l'accomplit neuf fois sur dix, de 5 % six fois sur dix, et qui lâche au hasard une fois sur dix. Chaque pupitre déplacé donne une chance de plus.
+- **L'accord riche** demande de revoir un accord qui marche déjà. Le joueur naturel en reste à 19. Celui qui déplace ses pupitres ternes en a 20 ou 21.
+- **La retenue** est l'acte de la civilisation. Il se manque au premier rang de trop, et la foule est là pour ça.
+- **Les signaux d'acte** partent de l'état (§ 3) : `aLoeil` quand il atteint trois rapports, `retombee` et le compte des paires au seuil.
+- **« Les neuf rapports »**, un acte de la première version, est abandonné. En simulation, l'accord naturel les tient tous les neuf, et le meilleur accord, huit seulement : l'acte récompensait qui n'avait pas cherché.
+- **Ce que gagne un jeu correct** : le joueur naturel gagne de 9 à 13 points sans objet, et de 6 à 10 avec, selon son œil. Il arrive alors dans la dette avec κ = 57 à 61, ou 45 à 49.
+
+**Le graphe de dépendances** paraît ici pour la première fois du jeu, si κ vaut 50 ou plus : au mieux, ou pour le prévoyant qui a laissé ses objets en haut. Il ne porte aucun nombre :
+- la hauteur de deux pupitres donne leur rapport, et le rapport donne l'état de la paire ;
+- les paires d'un pupitre donnent sa résonance ; ses rangs, son ampleur ;
+- l'ampleur et la résonance de tous les pupitres donnent les Voix qui viennent ;
+- les Voix qui attendent paient les rangs, les pupitres, les écoutes et le point d'orgue ;
+- un rang fait détonner : il renvoie à la hauteur. L'écoute ramène ;
+- l'accord plein et le point d'orgue donnent la lueur, et la lueur le seuil. Ce dernier nœud ne paraît qu'une fois le point d'orgue acquis.
+
+**Les formules** : **aucune**. Le module n'implémente pas `formules()`, ce que `tests/graphes.test.ts` attend déjà.
+- Une formule ramènerait des nombres dans la seule strate qui n'en montre pas.
+- Une formule sans chiffres serait un repère, et les repères existent déjà : ce sont eux, les « formules réelles » du chœur, et on les gagne en jouant.
+- Elle ne servirait presque à personne : à κ = 55, le meilleur joueur n'en verrait qu'une.
 
 ## 8. Artefacts reçus
 
@@ -331,7 +440,7 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 | multiplicateur | **levier principal `bourdon`** : l'ampleur du bourdon × m. **Levier secondaire `tenue`** : un pupitre détonne m fois moins loin. Dès l'arrivée. |
 | affichage | des repères posés d'avance : ceux du double et d'une fois et demie pour un objet puissant, celui du double seul pour un objet utile |
 | raccourci | les noms et les rôles levés à l'arrivée, sans attendre le délai (§ 7) |
-| unique | au cas par cas, au seuil ou à l'entrée d'un pupitre |
+| unique | au cas par cas, au seuil |
 
 **Les objets du réseau, puissants, et ceux de l'atelier, utiles :**
 
@@ -348,66 +457,82 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 | le regard qui grossit | l'atelier | les noms levés à l'arrivée : les pupitres, le rang, l'écoute et le point d'orgue |
 | la conduite qui chante | l'atelier | au seuil, un stylet sur l'argile, entendu une fois |
 
+**Ce que veut dire un multiplicateur dans une strate sans nombres.** Il se voit, il ne s'écrit pas :
+- **`bourdon`** : la première barre est plus large. Avec les objets d'un jeu correct (× 1,75), elle a d'avance l'épaisseur d'un rang et demi, et elle la garde.
+- **`tenue`** : un pupitre qui détonne glisse moins loin. À × 1,88, de 13 à 32 cents au lieu de 25 à 60 : l'affinage est deux fois plus court, et une fois sur dix la paire reste juste. La lueur, elle, retombe quand même.
+- **Ce que le joueur lit** : l'objet est posé au pied du bourdon, sur le pavement, et s'éclaire quand il agit. Son nom ne paraît que dans l'inventaire du noyau.
+
 **Pourquoi le bourdon, et pas tout le chœur.** Les prix de la strate sont fixes : un multiplicateur sur toutes les Voix la raccourcit presque d'autant. En simulation, × 2,5 sur tout le chœur fait passer la strate de 2 h 20 à 1 h 02. Le bourdon porte environ un tiers du chœur, parce qu'il est juste avec tous : le renforcer aide franchement, sans emporter la strate.
 
-| Multiplicateur sur le bourdon | aucun | × 1,5 | × 1,8 | × 2,5 | × 4 (plafond) |
+| Multiplicateur sur le bourdon | aucun | × 1,5 | × 1,75 | × 2,5 | × 4 (plafond) |
 |---|---|---|---|---|---|
-| Seuil du joueur naturel | 2 h 20 | 2 h 01 | 1 h 53 | 1 h 36 | 1 h 16 |
+| Seuil du joueur naturel | 2 h 19 | 2 h 01 | 1 h 54 | 1 h 37 | 1 h 16 |
 
-- **Durée** : avec les objets d'un jeu correct, entre × 1,5 et × 1,8, la strate dure 2 heures. Le catalogue donne × 1,75 : la roue qui retient et le grave qui dure.
-- **Le levier `tenue`** agit dès la première minute : à × 2, un pupitre glisse de 12 à 30 cents, et reste parfois dans la marge. Le réglage devient plus rare. Il ne touche pas aux Voix.
+- **Durée** : avec les objets d'un jeu correct, × 1,75 (la roue qui retient et le grave qui dure), la strate dure 1 h 54. C'est la cible de 2 heures.
+- **Le levier `tenue`** ne touche ni aux Voix, ni à la durée : il épargne des gestes.
 - **Les objets ne rapportent pas de points** : 14 avec ou sans (§ 9). Ils rapportent du temps.
+- **Les repères posés d'avance** retirent le double, ou le double et une fois et demie, des rapports que l'acte « à l'œil » peut compter. Il en reste sept, et il en faut trois.
 - **I2** : le noyau plafonne le produit des multiplicateurs à × 4. Au plafond, tout sur le bourdon, la strate dure encore 1 h 16.
-- **I5** : toute la simulation du § 4 est faite **sans aucun artefact**. Le joueur naturel finit en 2 h 20, les joueurs distrait et prudent en 2 h 40, sous les 3 h 15. Un accord pauvre peut dépasser (§ 4, « hasard ») : c'est le premier réglage à surveiller à l'équilibrage (§ 13).
-- **Les noms d'en bas** : un peuple qui n'écrit pas ne peut pas noter « les chanteurs ont compris la roue chaude ». Le nom d'en bas se lit dans l'inventaire du noyau ([#45](https://github.com/DavidGiangiacomo/strates/issues/45)) ; dans la nef, un objet qui agit est posé au pied du bourdon. Le catalogue les a donnés : le grave qui dure, ce qui tient, ce qui monte, le doigt qui montre, le battement sec.
+- **I5** : toute la simulation du § 4 est faite **sans aucun artefact**. Le joueur naturel finit en 2 h 19, les joueurs distrait et prudent en 2 h 41, sous les 3 h 15. Un accord pauvre et jamais revu peut dépasser ; revu, même tard, il ne dépasse plus (§ 4).
+- **Les noms d'en bas** : un peuple qui n'écrit pas ne peut pas noter « les chanteurs ont compris la roue chaude ». Les noms sont ceux du catalogue, que la strate dit au noyau par `nommes()` : le grave qui dure, ce qui tient, ce qui monte, le doigt qui montre, le battement sec.
+- **Les ornements** : les objets des caves, décoratifs, n'ont pas de place dans la nef. L'inventaire les montre.
 - Les effets uniques ne doivent ni accorder un pupitre à la place du joueur, ni tenir l'accord pour lui.
 
 ## 9. Valeur convertible
 
 - C'est le **cumul des Voix venues** dans la strate. Les placer ne le diminue pas (D-003).
-- Au seuil, il vaut de 0,8 à 1,7 × 10¹⁰ selon le profil : **14 points** pour tous, sauf le joueur prudent, qui en a 13. Il en faut 10¹⁰ pour 14, et 5,2 × 10¹⁰ pour 15.
-- **Le budget est presque le même pour tous**, avec ou sans artefacts : les prix fixent ce qu'il faut de Voix pour arriver au seuil. C'est la réponse à la question de D-003, « ce que la conversion récompense » : **la conversion ne récompense pas un jeu plus habile, elle constate que l'accord a été tenu.** L'habileté se paie en temps : de 1 h 28 à 2 h 40. L'écart de quatre points entre un jeu correct et un jeu parfait (§4) n'existe pas dans le chœur. C'est cohérent avec une civilisation qui ne comptait pas, et avec le lit, où le budget est fixe.
+- **La croissance colle à D-003**, qui attend ≈ 10¹⁰ et ≈ 14 points. Pour le joueur naturel :
+
+  | Temps | 10 min | 30 min | 1 h | 1 h 30 | 2 h | seuil, 2 h 19 |
+  |---|---|---|---|---|---|---|
+  | Voix venues | 6 × 10⁴ | 4 × 10⁶ | 10⁸ | 1,2 × 10⁹ | 6 × 10⁹ | 1,5 × 10¹⁰ |
+  | Points | 6 | 9 | 11 | 12 | 13 | **14** |
+
+  Il faut 10¹⁰ Voix pour 14 points, et 5,2 × 10¹⁰ pour 15.
+- Au seuil, le cumul va de 0,8 à 2,6 × 10¹⁰ selon le profil : **14 points** pour tous, sauf le joueur prudent, qui en a 13. L'obstiné, qui élargit encore après le point d'orgue, en a 15 ou 16.
+- **Le budget est presque le même pour tous**, avec ou sans artefacts : les prix fixent ce qu'il faut de Voix pour arriver au seuil. C'est la réponse à la question de D-003, « ce que la conversion récompense » : **la conversion ne récompense pas un jeu plus habile, elle constate que l'accord a été tenu.** L'habileté se paie en temps : de 1 h 28 à 2 h 41. L'écart de quatre points entre un jeu correct et un jeu parfait (§4) n'existe pas dans le chœur. C'est cohérent avec une civilisation qui ne comptait pas, et avec le lit, où le budget est fixe.
 - Rester rapporte peu : 14 points après 10 minutes de plus, 15 après une heure, 16 après deux.
-- Pour le catalogue ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) : 14 points, pour un catalogue indicatif de 5 objets à 17 points ([`artefacts.md`](../artefacts.md), § 7). Le joueur laisse un objet en haut, toujours.
+- **Le catalogue** ([`artefacts.md`](../artefacts.md), § 8) : 5 objets, 17 points. Avec 14 points, le joueur laisse un objet en haut, toujours.
 
 ### L'écran de fouille
 
 L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les points, et le prix d'un point de plus.
 - **La valeur s'écrit en barres**, pas en chiffres : une barre pour les Voix venues, et à côté, plus haute, la barre qu'il faudrait pour un point de plus. Le joueur lit le rapport à l'œil, comme il l'a fait pendant deux heures. C'est la notation de la strate (I1).
-- **Les points et les coûts restent des chiffres.** Ils appartiennent au noyau, comme le bandeau, qui a affiché « Profondeur 5 » et « Compréhension 55 % » pendant toute la strate. Les nombres ne reviennent pas dans le chœur : ils n'avaient jamais quitté la voix de celui qui fouille.
+- **Les points et les coûts restent des chiffres.** Ils appartiennent au noyau, comme le bandeau, qui a affiché « Profondeur 5 » et « Compréhension 48 % » pendant toute la strate. Les nombres ne reviennent pas dans le chœur : ils n'avaient jamais quitté la voix de celui qui fouille.
 - **Le retour des nombres est donc assumé, et borné** : le chœur n'en montre aucun, le fouilleur compte toujours.
 - **Conséquence pour le contrat** : `formaterValeur` rend une chaîne de caractères. Il faut que la strate puisse fournir à la place un petit composant, par exemple `DefinitionStrate.vueValeur`, que l'écran de fouille monte avec la valeur et celle du point suivant. À faire avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85).
 
 ## 10. Hors-ligne
 
-**Politique propre, presque standard : « le chœur tient, mais ne compte pas sans vous ».**
+**Politique propre, presque standard : « le chœur tient, mais ne compte pas sans vous ».** Le réseau a repris la même règle pour ses cinq minutes ([fiche](strate-4.md), § 10).
 
 - **Les Voix viennent** pendant l'absence comme ailleurs : 80 % du temps, plafonné à 12 h, au rythme du chœur tel qu'il a été laissé. Rien ne détonne tout seul : un chœur accordé le reste.
-- **La tenue ne compte pas.** Les 90 secondes ne s'écoulent qu'en présence du joueur. Le compte ne repart pas de zéro non plus : il attend.
-- **Au retour**, le résumé du chœur ne donne aucun chiffre ; le noyau écrit la durée avant lui : « Absence : 8 h. », puis « Le chœur a tenu. Des voix sont venues. »
+- **La lueur attend.** Ses 90 secondes ne s'écoulent qu'en présence du joueur. Elle ne retombe pas non plus : elle reste où elle était.
+- **Les repères attendent aussi** : les cinq secondes d'un rapport tenu se passent devant la nef.
+- **Au retour**, le résumé du chœur ne donne aucun chiffre ; le noyau écrit la durée avant lui : « Absence : 8 h. », puis « Tenu. Des voix, au porche. »
 
 **Pourquoi.** Avec la politique standard, il suffirait de régler l'accord plein et de fermer l'onglet : le seuil tomberait en l'absence du joueur. Or ces 90 secondes sont le seul moment où le chœur chante sans qu'on le dérange. Elles s'écoutent.
 
 **Conséquences** :
 - Un onglet caché est une absence pour le noyau : la tenue se joue la page ouverte.
 - **Implémentation** : `absence(etat, duree, ctx)` est un calcul direct, puisque la production est constante. Elle termine d'abord les retours en cours.
-- [`architecture.md`](../architecture.md), § 8, annonçait une politique standard : la ligne du chœur est corrigée.
 - **Remontée finale** (§11) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
 
 ## 11. Textes
 
-- **Budget** : environ 300 mots, le plus petit du jeu. La rédaction est l'objet de [#72](https://github.com/DavidGiangiacomo/strates/issues/72).
-- **Ton** : celui des indications d'une partition. Des infinitifs et des adverbes, jamais une phrase : « tenir », « plus haut », « sans presser ». Rien ne s'adresse au joueur, et rien ne raconte.
-- **Aucun chiffre dans aucun texte**, ni en chiffres ni en lettres pour les quantités : « le double » est permis, « deux cents voix » ne l'est pas. Un test le vérifiera, comme il vérifie l'absence de « creuser ».
+- **Budget** : environ 300 mots, le plus petit du jeu avec le lit ([bible](../bible.md), § 9). La rédaction est l'objet de [#72](https://github.com/DavidGiangiacomo/strates/issues/72).
+- **Ton** : celui des indications d'une partition. Des infinitifs et des adverbes, jamais une phrase : « tenir », « plus haut », « sans presser ». Rien ne s'adresse au joueur, et rien ne raconte. Même l'aide et le résumé d'absence s'écrivent ainsi.
+- **Aucun chiffre dans aucun texte**, ni en chiffres ni en lettres pour les quantités : « le double » est permis, « deux cents voix » ne l'est pas. Un test le vérifiera, comme il vérifie l'absence de « creuser ». Il refusera aussi quinte, quarte, tierce, sixte et octave, que la bible écarte (§ 4).
 - **À écrire** :
   - les noms des huit pupitres, du rang, de l'écoute et du point d'orgue ;
   - une note de quelques mots pour chaque jauge, montrée une fois le rôle levé ;
-  - la légende des arcs et du battement ;
+  - la légende des arcs et du battement ; la lueur n'en a pas (§ 7) ;
+  - l'état d'une paire pour les lecteurs d'écran : « juste », « presque », « loin », sans dire de quel côté, puisque la nef ne le dit pas non plus ;
   - le résumé d'absence (§ 10) ;
-  - le rappel de reprise : une indication ([`bible.md`](../bible.md), § 10) ;
+  - le rappel de reprise ([`bible.md`](../bible.md), § 10) : une seule indication, « accorder » si une paire est fausse, « tenir » si l'accord est plein, « faire entrer » sinon ;
   - `fouille.valeur`, le nom de la valeur à l'écran de fouille : « Voix venues » ;
-  - l'aide : une page courte, écrite comme la première page d'une partition. Elle dit qu'une barre se tire, qu'un chœur juste attire, et qu'un rang dérange. Elle ne nomme aucun rapport, et ne dit rien de la tenue ni du bandeau.
-- **Traces laissées au fond** (strate 8) : pas de phrase. Le dernier accord, dessiné : huit barres et leur voûte. Une ligne au plus, pour la tenue.
+  - l'aide : une page courte, écrite comme la première page d'une partition. Elle dit qu'une barre se règle, qu'un chœur juste attire, qu'un rang dérange, et qu'un pupitre terne peut chanter ailleurs. Elle ne nomme aucun rapport, et ne dit rien de la lueur, de la foule, ni du bandeau.
+- **Traces laissées au fond** (strate 8) : pas de phrase. Le dernier accord, dessiné : huit barres et leur voûte, aux hauteurs où le joueur les a tenues. Une ligne : « tenir ».
 - **Aucun texte ne mentionne « creuser ».**
 
 ## 12. Critère R5
@@ -415,34 +540,42 @@ L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les po
 **Avis : la strate tient, comme jeu autonome de 2 heures. Sur le papier, et à deux conditions.**
 
 Ce qui la fait tenir :
-- **Un geste qui est un plaisir en soi.** Chercher une hauteur, voir et entendre le battement ralentir, puis s'arrêter : c'est une petite boucle complète, de dix secondes, avec sa tension et sa résolution. Aucune autre strate n'a une boucle courte aussi sensuelle.
+- **Un geste qui est un plaisir en soi.** Viser une hauteur en silence, lâcher, entendre la réponse, puis suivre le battement qui ralentit et s'arrête : c'est une petite boucle complète, de dix secondes, avec son suspens, sa tension et sa résolution. Aucune autre strate n'a une boucle courte aussi sensuelle.
 - **Une vraie grammaire d'incrémental, et pas un jouet sonore.** Il y a des prix, une courbe, des paliers, une automatisation qui s'achète (l'écoute). Mais la croissance vient de l'accord, et chaque achat le défait : la tension entre grandir et rester juste dure jusqu'à la dernière minute.
 - **Un problème qui se renouvelle six fois.** Chaque pupitre qui entre change l'accord à trouver. Les premiers rapports se voient ; les derniers se cherchent ; à huit, toutes les paires ne peuvent plus être justes, et il faut choisir.
 - **Une profondeur qui ne coûte aucune règle.** La comma, les accords plus riches que d'autres, l'intérêt d'accorder sur le bourdon : tout sort des neuf rapports.
-- **Un arc lisible et une fin qui est une vraie fin.** La voûte se ferme, et le dernier geste est de ne plus rien ajouter.
+- **Un arc lisible et une fin qui est une vraie fin.** La lueur se lit dès la première minute, et le dernier geste est de refuser ce qu'on a cherché pendant deux heures.
 - **Rien de commun avec les autres strates (I1).** Ni nombre, ni saison, ni grille, ni débit. Le seul cousinage est avec la surface, pour les prix qui montent, et il est voulu : c'est le squelette d'un incrémental, vu sans ses chiffres.
 
 **Les deux conditions**, que le papier ne peut pas vérifier :
-1. **Que le geste reste un plaisir à la centième fois.** La strate demande une cinquantaine de réglages. S'il devient une corvée avant que l'écoute ne le remplace, la strate est ratée. Tout dépend du toucher : la vitesse du glisser, le cran de la molette, la netteté du battement, le son de l'accord qui se pose.
-2. **Que la strate se joue vraiment à l'œil.** La marge fait 2 à 3 pixels : le joueur ne pose jamais juste à la main, il approche à l'œil puis affine au cran. Si l'approche à l'œil ne tombe pas assez près, il ne reste qu'un balayage patient, et la promesse du §5 est fausse.
+1. **Que le geste reste un plaisir à la centième fois.** La strate demande une cinquantaine de réglages. S'il devient une corvée avant que l'écoute ne le remplace, la strate est ratée. Tout dépend du toucher : la vitesse du glisser, la cadence des crans, la netteté du battement, le son de l'accord qui se pose.
+2. **Que l'œil tombe assez près.** Le silence du geste fait de l'estimation le cœur de la strate. Si les joueurs visent à 8 % près, un lâcher sur quatre ne répond rien, et viser devient tâtonner.
 
-**Ce qui la ferait tomber** : un joueur qui, après un quart d'heure, règle par balayage sans rien anticiper, et trouve ça long.
+**Ce qui la ferait tomber** : un joueur qui, après un quart d'heure, lâche au hasard en attendant une réponse, et trouve ça long.
 
-**Le point faible** est le même que celui des caves avant les rations : la seconde moitié. Après une heure, le joueur naturel décide 5 à 8 fois par tranche de 10 minutes, ce qui tient la cible fixée pour les caves ([#163](https://github.com/DavidGiangiacomo/strates/issues/163)). Mais ce sont des joueurs automatiques, qui ne s'ennuient pas, et les écoutes retirent des gestes à mesure qu'on avance.
+**Le point faible** est le même que celui des caves avant les rations : la seconde moitié. Après une heure, le joueur naturel décide 4 à 9 fois par tranche de 10 minutes, autour de la cible fixée pour les caves ([#163](https://github.com/DavidGiangiacomo/strates/issues/163)). Mais ce sont des joueurs automatiques, qui ne s'ennuient pas, et les écoutes retirent des gestes à mesure qu'on avance.
 
-**Recommandation.** Avant de coder la strate, un **jouet de deux jours** : trois barres, le son, le battement, les arcs, sans économie. Il répond aux deux conditions pour presque rien, et il peut se faire avant le go / no-go ([#38](https://github.com/DavidGiangiacomo/strates/issues/38)). Pour le go / no-go lui-même, l'avis est : **le chœur ne donne pas de raison d'arrêter.** La strate est concevable en entier, elle respecte les cinq invariants, et son risque se teste à bas coût.
+**Recommandation : commencer [#71](https://github.com/DavidGiangiacomo/strates/issues/71) par un jouet.** Trois barres, le son, le battement, les arcs, l'esquisse, sans économie. Il répond aux deux conditions pour presque rien, avant que la boucle ne soit écrite. Ce qu'on y mesure, avec trois ou quatre personnes et dix minutes chacune :
+
+| Mesure | Attendu | Sinon |
+|---|---|---|
+| l'écart des premiers lâchers au rapport le plus proche | la moitié à moins de 45 cents, après dix minutes | élargir l'esquisse, ou ouvrir la zone où une paire bat |
+| la durée d'un réglage, viser et affiner compris | 12 secondes au plus, celles de la simulation | des crans plus grands loin du but, plus fins près de lui |
+| l'envie de recommencer au bout de trente réglages | intacte | l'écoute plus tôt, ou un glissement plus court |
+| le même geste, son coupé | les mêmes chiffres, à un quart près | un battement plus lisible |
 
 ## 13. Questions ouvertes
 
-1. **Le toucher** (§ 12, conditions 1 et 2) : à trancher par le jouet, puis par [#71](https://github.com/DavidGiangiacomo/strates/issues/71).
-2. **La durée dépend trop de l'accord** (§ 4, « hasard ») : un joueur qui garde un accord pauvre peut dépasser 3 h 15 sans artefact. Pistes : baisser les prix des trois derniers pupitres ; faire compter moins les paires justes ; montrer mieux qu'un pupitre terne peut être déplacé.
-3. **La retenue n'est jamais mise à l'épreuve** (§ 4) : le seuil dit « ne plus rien ajouter », et aux prix actuels il n'y a rien à ajouter pendant ces 90 secondes. Pistes : des rangs moins chers en fin de strate, pour qu'une jauge se remplisse toujours pendant la tenue ; une lueur qui monte dès le premier accord plein, bien avant le point d'orgue, pour que le joueur la fasse tomber plusieurs fois en élargissant ; un point d'orgue qui ne coûte rien et se déclenche. À trancher avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85).
-4. **Les neuf rapports comptent autant** (§ 3) : un quadruple se trouve en deux secondes, un cinquième de plus en vingt. Faut-il que les rapports difficiles rapportent davantage ?
+1. **Le toucher** (§ 12, conditions 1 et 2) : à trancher par le jouet, au début de [#71](https://github.com/DavidGiangiacomo/strates/issues/71).
+2. **La foule au dixième** (§ 4) : la tentation doit se sentir sans écœurer. Au tiers du prix, la première jauge ne se remplit qu'au bout d'une demi-minute, et l'obstiné ne perd que 14 minutes, au lieu de 37. À régler avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85) et [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
+3. **La lueur se comprend-elle sans légende ?** (§ 7) Le joueur la voit monter et retomber depuis la première minute. S'il ne la relie à rien, il peut chercher longtemps ce que demande le point d'orgue. À observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
+4. **Un accord pauvre** (§ 4) : la durée ne tient que si le joueur revoit ses pupitres ternes. Si l'éclat ne suffit pas à le dire, l'aide le dit ; sinon, baisser les prix des trois derniers pupitres.
 5. **Détonner à chaque rang** : c'est le cœur de la strate, et c'est aussi ce qui peut lasser. Variantes à essayer : un glissement plus court quand le pupitre est large ; l'écoute plus tôt.
-6. **La fatigue de l'oreille** (§ 6) : deux heures de notes tenues. À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)), et à faire entendre au playtest.
-7. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle peut dire en mots l'état de chaque paire (« juste », « faux, trop haut »). Est-ce encore le même jeu ? À voir avec [#86](https://github.com/DavidGiangiacomo/strates/issues/86).
-8. **Le composant de la valeur à l'écran de fouille** (§ 9) : une extension du contrat, à écrire avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85).
-9. **Faire taire un pupitre** : écarté ici, pour garder peu de gestes. Il aiderait à accorder à l'oreille, deux voix à la fois. La vue peut déjà faire ressortir le pupitre qu'on règle.
-10. **Les noms d'en bas sans texte** (§ 8) : à préciser avec le catalogue ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)).
-11. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
-12. **La remontée finale** (§ 10) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
+6. **La marge à 20 cents** : plus facile à l'œil et au doigt, elle garde les mêmes accords, de 15 à 21 paires justes. Mais la comma (21,5 cents) y devient presque juste, et une leçon se perd. À reprendre si le jouet trouve 15 cents trop fins.
+7. **La fatigue de l'oreille** (§ 6) : deux heures de notes tenues, même en sourdine. À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)), et à faire entendre à la recette.
+8. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle peut dire en mots l'état de chaque paire (§ 11). Est-ce encore le même jeu ? À voir avec [#86](https://github.com/DavidGiangiacomo/strates/issues/86).
+9. **κ à l'arrivée dans la dette** (§ 7) : le lien de départ de la dette suppose κ = 60, ce qu'atteint le joueur naturel sans objet. Avec les objets d'un jeu correct, il arrive avec 45 à 49, et ne voit pas le graphe. À reprendre quand les actes seront codés ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)).
+10. **Faire taire un pupitre** : écarté, pour garder peu de gestes. La mise en avant du pupitre qu'on affine (§ 6) en tient lieu.
+11. **Le composant de la valeur à l'écran de fouille** (§ 9) : une extension du contrat, à écrire avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85).
+12. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
+13. **La remontée finale** (§ 10) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).
