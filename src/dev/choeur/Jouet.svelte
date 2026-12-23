@@ -528,7 +528,7 @@
     width: 100%;
     max-height: 34vh;
     padding-top: 12px;
-    border-bottom: 10px solid var(--joint);
+    border-bottom: 10px solid var(--moulure);
     background: var(--pierre-claire);
     overflow: visible;
   }
@@ -623,7 +623,7 @@
   dl {
     display: grid;
     gap: 1px;
-    background: var(--joint);
+    background: var(--moulure);
   }
   dl > div {
     display: flex;

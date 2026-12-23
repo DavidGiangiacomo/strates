@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Le chœur (docs/strates/strate-5.md, § 3 et § 6), avec une interface sobre, en attendant sa
-  // direction artistique (#86). La nef occupe l'écran : une barre par pupitre, qu'on vise puis qu'on
-  // affine. Au pied de chacune, la jauge de son prochain rang. Au porche, à droite, ou sous la nef sur
-  // un écran étroit : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Aucun
-  // nombre, nulle part, pas même pour un lecteur d'écran.
+  // Le chœur (docs/strates/strate-5.md, § 3 et § 6). La nef occupe l'écran : un vitrail par pupitre,
+  // qu'on vise puis qu'on affine. Au pied de chacun, sur le pavé, la jauge de son prochain rang. Au
+  // porche, à droite, ou sous la nef sur un écran étroit, ceux qui attendent, et ce qu'on peut faire
+  // d'eux : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Aucun nombre, nulle
+  // part, pas même pour un lecteur d'écran.
   import { onMount } from "svelte";
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
@@ -18,7 +18,9 @@
   import { AMPLEUR_RANG, LUEUR, PUPITRES } from "../logique/regles";
   import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
   import Nef from "./Nef.svelte";
-  import { roleDe, SIGNES, type Role } from "./objets";
+  import { flammes } from "./flammes";
+  import { DESSINS, roleDe, type Role } from "./objets";
+  import Porche from "./Porche.svelte";
   import { VARIABLES, VITRAUX } from "./theme";
 
   let { etat, agir, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
@@ -88,6 +90,20 @@
       aEcouter === null ? null : jauge({ type: "ecoute", pupitre: aEcouter }, aEcouter),
       jauge({ type: "orgue" }),
     ].filter((j) => j !== null),
+  );
+
+  /** Ceux qui attendent ; quand le porche ne demande plus rien, ils attendent une place dans un rang. */
+  const attendent = $derived(
+    flammes(
+      porche.length > 0
+        ? porche.map((j) => j.plein)
+        : [
+            Math.max(
+              ...etat.pupitres.map((_, i) => jauge({ type: "rang", pupitre: i })?.plein ?? 0),
+            ),
+          ],
+      foule(etat),
+    ),
   );
 
   function placer(j: Jauge): void {
@@ -226,7 +242,7 @@
     <ul class="pavement" aria-hidden="true">
       {#each objets as { id, role } (id)}
         <li data-objet={id} class:agit={agit[role]}>
-          <svg viewBox="0 0 16 16"><path d={SIGNES[role]} /></svg>
+          <svg viewBox="0 0 20 20"><path d={DESSINS[id]} /></svg>
         </li>
       {/each}
     </ul>
@@ -249,10 +265,17 @@
       {mots}
       {pied}
       {regler}
+      valider={(i) => {
+        const j = jauge({ type: "rang", pupitre: i }, i);
+        if (j) placer(j);
+      }}
     />
-    <p class="dit" role="status">{etat.seuilA === null ? "" : o("etat.voute")}</p>
+    <p class="dit" role="status">
+      {etat.seuilA !== null ? o("etat.voute") : plein ? o("etat.plein") : ""}
+    </p>
   </div>
-  <div class="porche" class:foule={foule(etat)} role="group" aria-label={o("porche")}>
+  <div class="porche" role="group" aria-label={o("porche")}>
+    <div class="dehors"><Porche nombre={attendent} /></div>
     {#each porche as j (j.action.type)}{@render bouton(j)}{/each}
   </div>
 </section>
@@ -264,7 +287,7 @@
     /* La page du noyau a douze pixels de marge en haut et en bas. */
     height: calc(100vh / var(--zoom, 1) - 24px);
     min-height: 420px;
-    background: var(--pierre);
+    background: var(--nuit);
     color: var(--craie);
     font-family: var(--police);
   }
@@ -275,6 +298,7 @@
   }
   /* Pour les seuls lecteurs d'écran : les autres voient la voûte se fermer. */
   .dit {
+    top: 0;
     position: absolute;
     overflow: hidden;
     width: 1px;
@@ -283,12 +307,17 @@
     clip-path: inset(50%);
   }
   .porche {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: 60px;
     gap: 10px;
     padding: 12px;
-    background: var(--joint);
+    border-left: 5px solid var(--moulure);
+    background: var(--mur);
+  }
+  .dehors {
+    display: grid;
+    min-height: 0;
   }
   .jauge {
     position: relative;
@@ -297,10 +326,13 @@
     min-height: 44px;
     padding: 6px;
     border: 1px solid var(--craie-pale);
-    border-radius: 6px;
-    background: var(--pierre);
+    border-radius: 3px;
+    background: var(--nuit);
     color: var(--craie);
-    font: 1rem/1.2 var(--police);
+    /* Des petites capitales espacées, comme les indications d'une partition. */
+    font: 1rem/1.25 var(--police);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.12em;
     cursor: default;
   }
   /* La jauge se remplit de gauche à droite, dans la couleur du pupitre. */
@@ -309,7 +341,7 @@
     position: absolute;
     inset: 0;
     background: var(--teinte);
-    opacity: 0.42;
+    opacity: var(--rempli);
     transform: scaleX(var(--part));
     transform-origin: left;
   }
@@ -342,29 +374,24 @@
   .jauge.pleine path {
     opacity: 1;
   }
-  .porche .jauge {
-    min-height: 56px;
-  }
-  /* Sous la jauge du bourdon, là où les autres barres ont leurs deux boutons. */
+  /* Sous la jauge du bourdon, là où les autres barres ont leurs deux boutons : des choses posées sur le
+     pavé, dans l'ombre, et qui s'éclairent quand elles agissent. */
   .pavement {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .pavement li {
-    width: 18px;
-    height: 18px;
-    padding: 1px;
-    box-sizing: border-box;
-    border-radius: 2px;
-    background: var(--pierre-claire);
+    width: 20px;
+    height: 20px;
     color: var(--craie-pale);
-    opacity: 0.6;
+    opacity: 0.75;
     transition:
       color 0.4s,
       opacity 0.4s;
@@ -381,7 +408,7 @@
   .pavement path {
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.6;
+    stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -390,10 +417,33 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr) auto;
     }
+    /* Le porche passe sous la nef : une frise de flammes, puis les jauges, côte à côte. */
     .porche {
-      flex-direction: row;
-      gap: 8px;
-      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 0 8px 8px;
+      border-left: 0;
+      border-top: 3px solid var(--moulure);
+    }
+    /* Dix objets au plus, en deux colonnes de cinq : la hauteur des deux boutons d'à côté. */
+    .pavement {
+      gap: 2px;
+    }
+    .pavement li {
+      width: 17px;
+      height: 17px;
+    }
+    .dehors {
+      flex: 0 0 100%;
+      height: 26px;
+    }
+    .porche .jauge {
+      flex: 1 1 0;
+      width: auto;
+      min-height: 54px;
+      font-size: 0.875rem;
+      letter-spacing: 0.08em;
     }
   }
 </style>
