@@ -6,7 +6,7 @@
 - *la retenue se met à l'épreuve : la lueur monte dès le premier accord plein et retombe à chaque achat ; après le point d'orgue, la **foule** se presse au porche, et les rangs coûtent dix fois moins jusqu'au seuil (§ 4) ;*
 - *on **vise en silence** : pendant qu'on tire une barre, rien ne tremble et le pupitre se tait. Le chœur répond au lâcher, et le battement se suit au cran (§ 3) ;*
 - *trois actes propres : à l'œil (4), l'accord riche (2), la retenue (2) (§ 7) ;*
-- *après le jouet de [#71](https://github.com/DavidGiangiacomo/strates/issues/71) (§ 12) : le mur de la nef a **des joints**, un par hauteur de bourdon, et le chœur **se tait au repos** (§ 6).*
+- *après le jouet de [#71](https://github.com/DavidGiangiacomo/strates/issues/71) (§ 12) : le mur de la nef a **des joints**, un par hauteur de bourdon ; le chœur **se tait au repos**, et ses voix ont le timbre d'**une flûte** (§ 6).*
 
 *Choix proposés, à trancher à la relecture :*
 - *la hauteur d'une barre **est** la note que chante le pupitre : régler un rapport de hauteurs, c'est accorder ;*
@@ -15,7 +15,7 @@
 - *à l'écran de fouille, la valeur s'écrit en barres, et les points restent des chiffres ;*
 - *le chœur n'expose aucune formule ;*
 - *l'absence fait venir des Voix, mais ne compte pas dans les 90 s ;*
-- *le bourdon chante à 92,6 Hz, une fois et demie la note de la citerne du réseau (§ 6) ;*
+- *le bourdon chante à 185 Hz, trois fois la note de la citerne du réseau (§ 6) ;*
 - *la nef se dessine en SVG, et non en Canvas (§ 6).*
 
 *Renvois : « §6 » désigne une section du [design doc](../design-doc.md), « § 6 » une section de cette fiche.*
@@ -374,7 +374,7 @@ Vertical, coloré, sonore (§5). C'est la strate la moins écrite du jeu, et la 
 Le moteur audio ([#46](https://github.com/DavidGiangiacomo/strates/issues/46) ; [architecture](../architecture.md), § 5) a déjà tout ce qu'il faut : des voix tenues de synthèse, aux timbres de voyelles, qui glissent et respirent (`son.voix`), des notes (`son.note`), et une banque d'effets calculés. **Seul le timbre des pupitres y est ajouté**, après le jouet. Le code est dans `src/strates/s5-choeur/vue/chant.ts`. [#100](https://github.com/DavidGiangiacomo/strates/issues/100) ajoutera la banque, et jugera le tout à l'oreille.
 
 - **Une voix par pupitre** : `son.voix("pupitre-1", …)` à `"pupitre-8"`. Le battement s'entend parce qu'il est réel : deux sons presque justes battent d'eux-mêmes, par leurs harmoniques communes.
-- **Le bourdon chante à 92,6 Hz**, une fois et demie la note de la voûte du réseau (61,75 Hz, `NOTE_VOUTE` dans `src/strates/s4-reseau/vue/sons.ts`). La citerne et le chœur sont dans un rapport juste, et rien ne le dit. Le pupitre le plus haut chante à 389 Hz : toute la strate tient entre 80 et 460 Hz, où les voyelles du moteur ont été réglées au même volume. C'est aussi la note que la conduite qui chante fait entendre au seuil du réseau ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
+- **Le bourdon chante à 185,25 Hz**, trois fois la note de la voûte du réseau (61,75 Hz, `NOTE_VOUTE` dans `src/strates/s4-reseau/vue/sons.ts`). La citerne et le chœur sont dans un rapport juste, et rien ne le dit. Le pupitre le plus haut chante à 778 Hz : un petit haut-parleur rend toute la strate, ce qu'il ne faisait pas une octave plus bas. C'est aussi la note que la conduite qui chante fait entendre au seuil du réseau ([#118](https://github.com/DavidGiangiacomo/strates/issues/118)).
 - **On n'entend que ce qu'on touche.** Le jouet a trouvé le chœur fatigant, d'abord parce qu'il ne s'arrêtait jamais (§ 12). Au repos, il se tait :
 
   | Quand | Ce qui chante | Combien de temps |
@@ -384,21 +384,27 @@ Le moteur audio ([#46](https://github.com/DavidGiangiacomo/strates/issues/46) ; 
   | l'accord devient plein | tout le chœur | 2,6 secondes, une fois |
   | du point d'orgue au seuil, tant que l'accord tient | tout le chœur | sans arrêt : ces 90 secondes s'écoutent (§ 10) |
 
-- **Tous les pupitres ont le même timbre** : pour qu'un rapport batte clairement, les deux voix doivent avoir la même force là où leurs harmoniques se rencontrent. Les voix se distinguent par leur place, de gauche à droite (`panoramique`, de −0,6 à 0,6). C'est la bouche fermée (`timbre: "m"`), ajoutée au moteur parce que le « a » fatiguait. Le jouet la trouve encore nasillarde : elle reste à choisir (§ 13).
-- **La vitesse du battement**, avec ce bourdon :
+- **Tous les pupitres ont le même timbre, une flûte** (`timbre: "flute"`, ajouté au moteur) : une voix tenue, de six harmoniques qui décroissent, sans rien au-dessus. Les voix se distinguent par leur place, de gauche à droite (`panoramique`, de −0,6 à 0,6).
+  - **Choisi à l'oreille**, entre cinq voix désignées par des lettres, par deux personnes, sur les haut-parleurs d'un ordinateur : toutes deux ont préféré la même.
+  - Le « a », puis la bouche fermée, du jouet sonnaient du nez : une dent de scie passée dans des formants, dont un petit haut-parleur perd le grave.
+- **La vitesse du battement**, avec ce bourdon, et sa **part** : ce que pèsent les harmoniques communes dans ce qu'on entend, à l'oreille.
 
-  | Rapport | Au bord de la marge (15 cents) | Au plus loin (45 cents) | Profondeur |
+  | Rapport | Au bord de la marge (15 cents) | Au plus loin d'un glissement (40 cents) | Part |
   |---|---|---|---|
-  | 2 : 1 | 1,6 par seconde | 4,9 | 14 dB |
-  | 3 : 2, 3 : 1 | 2,4 | 7,3 | 19 et 10 dB |
-  | 4 : 3, 4 : 1 | 3,2 | 9,8 | 22 et 7 dB |
-  | 5 : 4, 5 : 3, 5 : 2 | 4,0 | 12,2 | 25, 17 et 11 dB |
-  | 6 : 5 | 4,8 | 14,6 | 26 dB |
+  | 2 : 1 | 3,2 par seconde | 8,7 | 80 % |
+  | 3 : 1 | 4,8 | 13 | 76 % |
+  | 4 : 1 | 6,4 | 17 | 62 % |
+  | 3 : 2 | 4,8 | 13 | 29 % |
+  | 5 : 2 | 8,1 | 22 | 20 % |
+  | 4 : 3 | 6,4 | 17 | 13 % |
+  | 5 : 3 | 8,1 | 22 | 10 % |
+  | 5 : 4 | 8,1 | 22 | 5 % |
+  | 6 : 5 | 9,7 | 26 | 2 % |
 
-  Tout reste sous vingt par seconde : au-delà, l'oreille n'entend plus un battement, mais une rugosité. Un bourdon une octave plus haut battrait deux fois plus vite.
-  Entre 45 et 100 cents, le son bat encore, trop vite pour qu'on le suive : c'est ce que montre l'esquisse.
+  **Le prix d'une voix aussi pure** : les rapports faciles battent franchement, les derniers presque plus. À l'oreille seule, un quart ou un cinquième de plus ne se distinguent plus d'un peu faux ; c'est le tremblement des barres et l'arc qui le disent. Avec la bouche fermée, un quart de plus pesait 31 %, et un cinquième 12 %. [#100](https://github.com/DavidGiangiacomo/strates/issues/100) dira s'il faut leur rendre un battement, par exemple en renforçant la seule harmonique commune de la paire qu'on règle.
+  Au-delà de vingt battements par seconde, l'oreille n'entend plus un battement, mais une rugosité : c'est le cas des rapports de cinq et de six, au plus loin.
 - **L'oreille va plus loin que l'arc.** Dans la marge, la paire est juste et l'arc est posé, mais le son bat encore, de plus en plus lentement, jusqu'au rapport pur. L'œil lit la même chose dans la netteté de l'arc.
-- **Juste et faux ne se confondent pas** : juste, le son est posé, et une note légère sonne une fois sur l'harmonique commune (`son.note`, un sinus d'une seconde) ; faux, il bat.
+- **Juste et faux ne se confondent pas** : juste, le son est posé, et une note légère sonne une fois sur l'harmonique commune, ou une octave plus bas si elle passe 1 400 Hz (`son.note`, un sinus d'une seconde) ; faux, il bat.
 - **Le geste** :
   - *viser* : la voix de la barre qu'on tient s'éteint (`volume: 0`, en 50 ms) ;
   - *lâcher* : elle reprend à sa nouvelle hauteur, d'une attaque douce ;
@@ -609,12 +615,13 @@ Ce qui la fait tenir :
 - **La première condition tient** : le geste reste un plaisir, et trois fois plus rapide avec les joints.
 - **La seconde tient à moitié.** L'œil ne tombe pas à moins de 45 cents une fois sur deux. Mais grâce aux joints et à l'esquisse, cinq premiers lâchers sur sept reçoivent une réponse, au lieu de trois sur huit, et l'affinage fait le reste en deux secondes.
 - **Le toucher est réglé** : la marge à 15 cents, le cran à 2, huit crans par seconde, l'esquisse, le silence du geste, et les joints.
+- **La voix** a été choisie après coup : une flûte (§ 6).
 - **Le son ne change pas nettement la durée d'un affinage** : plus lent avec lui la première fois, plus rapide la seconde. La strate peut donc se jouer sans lui.
 - **Un seul joueur, qui connaît le projet, et moins de dix réglages par mesure** : c'est peu. La recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)) refera les mesures avec d'autres.
 
 ## 13. Questions ouvertes
 
-1. **Le timbre des pupitres** (§ 6) : la bouche fermée est encore nasillarde sur un petit haut-parleur, qui perd le grave et ne rend que l'aigu de la voix. Cinq timbres sont à départager à l'oreille ; deux réglages de `chant.ts` les portent.
+1. **Le battement des rapports difficiles** (§ 6) : la flûte choisie ne le fait presque plus entendre. L'écran suffit-il ? À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)) et à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
 2. **La foule au dixième** (§ 4) : la tentation doit se sentir sans écœurer. Au tiers du prix, la première jauge ne se remplirait qu'au bout d'une demi-minute, et l'obstiné ne perdrait que 14 minutes, au lieu de 37. À régler avec [#85](https://github.com/DavidGiangiacomo/strates/issues/85) et [#102](https://github.com/DavidGiangiacomo/strates/issues/102).
 3. **La lueur se comprend-elle sans légende ?** (§ 7) Le joueur la voit monter et retomber depuis la première minute. S'il ne la relie à rien, il peut chercher longtemps ce que demande le point d'orgue. À observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
 4. **Un accord pauvre** (§ 4) : la durée ne tient que si le joueur revoit ses pupitres ternes. Si l'éclat ne suffit pas à le dire, l'aide le dit ; sinon, baisser les prix des trois derniers pupitres.

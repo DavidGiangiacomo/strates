@@ -510,7 +510,7 @@ export function ecrireBilan(
   const p = bilan.premiers;
   const nommes = etat.exercices.filter((e) => e.genre === "nommer" && e.premier);
   return [
-    `Jouet du chœur, deuxième version, ${nombre(bilan.duree / 60, 1)} min`,
+    `Jouet du chœur, troisième version, ${nombre(bilan.duree / 60, 1)} min`,
     `Premiers lâchers : ${p.nombre}, ${nombre(p.milieu)} cents au milieu ; justes ${p.justes}, à moins de 45 cents ${p.battent}, à moins de 100 cents ${p.devines}`,
     `Lâchés à ${etat.exercices
       .filter((e) => e.genre === "viser" && e.partie === "choeur" && e.premier)

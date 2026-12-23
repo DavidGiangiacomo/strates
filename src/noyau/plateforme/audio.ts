@@ -49,19 +49,15 @@ const FREQUENCE_MAX = 96000;
 
 /** Un formant : sa fréquence et sa largeur de bande, en hertz, et son gain, en décibels. */
 type Formant = readonly [frequence: number, largeur: number, gain: number];
-type Voyelle = Exclude<Timbre, "sinus" | "triangle">;
+type Voyelle = Exclude<Timbre, "flute" | "sinus" | "triangle">;
 
 /**
  * Les voyelles : trois formants sur une onde en dents de scie (table « ténor » de Csound, largeurs
  * doublées pour adoucir les résonances), une part de l'onde brute, pour que toutes les harmoniques
  * restent et puissent battre, et un gain qui ramène chaque voyelle au même volume moyen : −12 dB
  * efficaces à volume 1, entre 80 et 460 Hz.
- * La bouche fermée (`m`) est plus ronde : des résonances larges, presque rien au-dessus de 1,5 kHz, et
- * moins d'onde brute (`brut`).
  */
-const VOYELLES: Readonly<
-  Record<Voyelle, { formants: readonly Formant[]; gain: number; brut?: number }>
-> = {
+const VOYELLES: Readonly<Record<Voyelle, { formants: readonly Formant[]; gain: number }>> = {
   a: {
     formants: [
       [650, 160, 0],
@@ -102,17 +98,13 @@ const VOYELLES: Readonly<
     ],
     gain: 1,
   },
-  m: {
-    formants: [
-      [420, 200, 0],
-      [780, 240, -7],
-      [2600, 200, -30],
-    ],
-    gain: 0.79,
-    brut: 0.12,
-  },
 };
 const BRUT = 0.25;
+/**
+ * La flûte : une voix tenue, faite de six harmoniques qui décroissent, sans rien au-dessus. Une dent
+ * de scie passée dans des formants sonne du nez sur un petit haut-parleur, qui en perd le grave.
+ */
+const FLUTE = { harmoniques: [1, 0.42, 0.24, 0.13, 0.08, 0.05], gain: 0.315 } as const;
 /** Les ondes simples, au même volume moyen que les voyelles. */
 const ONDES: Readonly<Record<"sinus" | "triangle", { type: OscillatorType; gain: number }>> = {
   sinus: { type: "sine", gain: 0.35 },
@@ -967,6 +959,18 @@ function creerTimbre(
   oscillateur.frequency.value = frequence;
   const sortie = contexte.createGain();
   const noeuds: AudioNode[] = [oscillateur, sortie];
+  if (timbre === "flute") {
+    const { harmoniques, gain } = FLUTE;
+    const sinus = Float32Array.from([0, ...harmoniques]);
+    oscillateur.setPeriodicWave(
+      contexte.createPeriodicWave(new Float32Array(sinus.length), sinus, {
+        disableNormalization: true,
+      }),
+    );
+    sortie.gain.value = gain;
+    oscillateur.connect(sortie);
+    return { oscillateur, sortie, noeuds };
+  }
   const voyelle = timbre && Object.hasOwn(VOYELLES, timbre) ? VOYELLES[timbre as Voyelle] : null;
   if (!voyelle) {
     const onde = timbre === "triangle" ? ONDES.triangle : ONDES.sinus;
@@ -978,7 +982,7 @@ function creerTimbre(
   oscillateur.type = "sawtooth";
   sortie.gain.value = voyelle.gain;
   const brut = contexte.createGain();
-  brut.gain.value = voyelle.brut ?? BRUT;
+  brut.gain.value = BRUT;
   oscillateur.connect(brut).connect(sortie);
   noeuds.push(brut);
   for (const [f, largeur, decibels] of voyelle.formants) {

@@ -1,16 +1,18 @@
 // Le chant du chœur (docs/strates/strate-5.md, § 6) : une voix tenue par pupitre, à sa vraie hauteur.
 // Le battement n'est pas simulé : deux voix presque justes battent d'elles-mêmes, par leurs harmoniques
-// communes. Tous chantent bouche fermée, un timbre rond où les neuf rapports battent encore ; les voix
-// se distinguent par leur place, de gauche à droite.
+// communes. Tous ont le timbre d'une flûte, choisi à l'oreille entre cinq (#71) ; les voix se distinguent
+// par leur place, de gauche à droite.
 // Le chœur ne chante pas sans cesse : deux heures de notes tenues fatiguent (#71, le jouet). Au repos,
 // il se tait. Quand on règle une barre, on l'entend quelques secondes, avec le bourdon et les barres
 // qui battent contre elle ; quand l'accord se fait plein, tous chantent une fois.
 import type { ReglageNote, ReglageVoix, Timbre } from "../../../noyau/logique/types";
 import { accordDe, MARGE, TERMES } from "../logique/accords";
 
-/** Le bourdon, en hertz : une fois et demie la note de la voûte du réseau (61,75 Hz). */
-export const BOURDON = 92.625;
-export const TIMBRE: Timbre = "m";
+/** Le bourdon, en hertz : trois fois la note de la voûte du réseau (61,75 Hz). */
+export const BOURDON = 185.25;
+export const TIMBRE: Timbre = "flute";
+/** Au-dessus, la note qui salue une paire juste descend d'une octave : plus haut, elle siffle. */
+const NOTE_MAX = 1400;
 
 /**
  * Le volume de chaque voix : à huit, quand tous chantent ; celle qu'on règle ; le bourdon et celles
@@ -90,10 +92,15 @@ export function chant(
   }));
 }
 
-/** Une paire devient juste : une note légère, sur l'harmonique que ses deux voix ont en commun. */
+/**
+ * Une paire devient juste : une note légère, sur l'harmonique que ses deux voix ont en commun, ou une
+ * octave plus bas si elle est trop aiguë.
+ */
 export function noteJuste(basse: number, rapport: number, place = 0): ReglageNote {
+  let frequence = BOURDON * basse * TERMES[rapport]![0];
+  while (frequence > NOTE_MAX) frequence /= 2;
   return {
-    frequence: BOURDON * basse * TERMES[rapport]![0],
+    frequence,
     duree: 1,
     volume: 0.08,
     attaque: 0.03,

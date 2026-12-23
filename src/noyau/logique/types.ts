@@ -270,8 +270,8 @@ export interface ReglageAmbiance {
   fondu?: number;
 }
 
-/** Une voyelle chantée (`a`, `e`, `i`, `o`, `ou`), la bouche fermée (`m`), ou une onde simple. */
-export type Timbre = "a" | "e" | "i" | "o" | "ou" | "m" | "sinus" | "triangle";
+/** Une voyelle chantée (`a`, `e`, `i`, `o`, `ou`), une flûte, ou une onde simple. */
+export type Timbre = "a" | "e" | "i" | "o" | "ou" | "flute" | "sinus" | "triangle";
 
 export interface ReglageVoix {
   /** La hauteur, en hertz. */

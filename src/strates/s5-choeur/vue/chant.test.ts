@@ -14,15 +14,15 @@ import {
 
 describe("le chant du chœur (fiche, § 6)", () => {
   it("le bourdon est dans un rapport juste avec la voûte du réseau", () => {
-    expect(paire(NOTE_VOUTE, BOURDON)).toMatchObject({ etat: "juste", rapport: 3 });
-    expect(BOURDON / NOTE_VOUTE).toBeCloseTo(1.5);
+    expect(paire(NOTE_VOUTE, BOURDON)).toMatchObject({ etat: "juste", rapport: 7 });
+    expect(BOURDON / NOTE_VOUTE).toBeCloseTo(3);
   });
 
-  it("chaque pupitre chante sa hauteur, de gauche à droite, bouche fermée", () => {
+  it("chaque pupitre chante sa hauteur, de gauche à droite, au même timbre", () => {
     const voix = chant([1, 1.5, 2], { genre: "ensemble" });
     expect(voix.map((v) => v.frequence)).toEqual([BOURDON, 1.5 * BOURDON, 2 * BOURDON]);
     expect(voix.map((v) => v.panoramique)).toEqual([-0.6, 0, 0.6]);
-    expect(voix.every((v) => v.timbre === "m")).toBe(true);
+    expect(voix.every((v) => v.timbre === "flute")).toBe(true);
   });
 
   it("se tait au repos, et pendant qu'on tire une barre", () => {
@@ -59,6 +59,12 @@ describe("le chant du chœur (fiche, § 6)", () => {
       expect(frequence).toBeCloseTo(BOURDON * 1.2 * haut);
       expect(frequence).toBeCloseTo(BOURDON * 1.2 * r * bas);
     });
+  });
+
+  it("cette note ne siffle pas : trop aiguë, elle descend d'une octave", () => {
+    const { frequence } = noteJuste(2.5, 0);
+    expect(frequence).toBeCloseTo((BOURDON * 2.5 * 6) / 2);
+    RAPPORTS.forEach((_, i) => expect(noteJuste(3.3, i).frequence).toBeLessThanOrEqual(1400));
   });
 
   it("chaque paire juste a sa note, sauf celles de la barre qu'on tire", () => {

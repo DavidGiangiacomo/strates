@@ -145,7 +145,7 @@
   // qu'on désaccorde pour entendre battre leurs harmoniques.
   let volume = $state(untrack(() => moteur.volume));
   let muet = $state(untrack(() => moteur.muet));
-  const TIMBRES: Timbre[] = ["a", "e", "i", "o", "ou", "m", "sinus", "triangle"];
+  const TIMBRES: Timbre[] = ["a", "e", "i", "o", "ou", "flute", "sinus", "triangle"];
   let timbre = $state<Timbre>("a");
   let ecart = $state(12);
   let voixTenues = $state(false);

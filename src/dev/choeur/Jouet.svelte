@@ -386,9 +386,9 @@
           <label for="timbre"
             >Timbre
             <select id="timbre" bind:value={timbre}>
-              <option value="m">bouche fermée</option>
+              <option value="flute">flûte</option>
               <option value="o">« o »</option>
-              <option value="a">« a », celui d'avant</option>
+              <option value="a">« a »</option>
             </select>
           </label>
           <label class="case" for="esquisse">
