@@ -4,6 +4,8 @@
   // porche, à droite, ou sous la nef sur un écran étroit, ceux qui attendent, et ce qu'on peut faire
   // d'eux : faire entrer un pupitre, lui apprendre à s'écouter, et le point d'orgue. Au bas du pavé, une
   // seule ligne dit ce qu'on touche. Aucun nombre, nulle part, pas même pour un lecteur d'écran.
+  // Tant qu'ils sont opaques (§ 7), les mots de la ligne et de l'aide sont des éclats de verre, et les
+  // jauges du porche portent un dessin.
   import { onMount } from "svelte";
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
@@ -16,15 +18,17 @@
     type EtatChoeur,
   } from "../logique";
   import { AMPLEUR_RANG, LUEUR, PUPITRES } from "../logique/regles";
+  import { textes } from "../textes.fr";
   import Aide from "./Aide.svelte";
   import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
-  import Nef from "./Nef.svelte";
+  import Nef, { type EtatBarre } from "./Nef.svelte";
   import { flammes } from "./flammes";
-  import { DESSINS, roleDe, type Role } from "./objets";
+  import { DESSINS, roleDe, SIGNES, type Role } from "./objets";
   import Porche from "./Porche.svelte";
   import { VARIABLES, VITRAUX } from "./theme";
 
-  let { etat, agir, noyau, o, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> = $props();
+  let { etat, agir, noyau, o, lisible, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> =
+    $props();
 
   // Pendant la remontée, la nef se montre, et rien ne s'y fait.
   const actif = $derived(mode === "jeu");
@@ -137,9 +141,10 @@
       ? jauge(t, t.pupitre)
       : (porche.find((j) => j.action.type === t.type) ?? null);
   });
-  const noteDe = ({ action }: Jauge) =>
-    action.type === "rang" && action.pupitre === 0 ? "note.bourdon" : `note.${action.type}`;
-  const NOTES = ["note.rang", "note.bourdon", "note.pupitre", "note.ecoute", "note.orgue"] as const;
+  /** Ce que fait une jauge : le rang du bourdon ne détonne pas, et a son rôle à lui. */
+  const roleDeJauge = ({ action }: Jauge) =>
+    action.type === "rang" && action.pupitre === 0 ? "bourdon" : action.type;
+  const ROLES = ["rang", "bourdon", "pupitre", "ecoute", "orgue"] as const;
 
   // ——— L'aide (§ 11) : cinq dessins, posés devant le mur. L'ouvrir est noté, pour l'acte « sans aide »
 
@@ -182,8 +187,9 @@
     bourdon: true,
     tenue: glisse > 0,
     repere: actif && choisie !== null && choisie > 0,
-    // Les noms levés viendront avec l'opacité (#101), les objets étranges avec #118.
-    nom: false,
+    // Un raccourci lève des mots dès l'arrivée : ils sont là tout le temps.
+    nom: true,
+    // Les objets étranges viendront avec #118.
     etrange: false,
   });
   const objets = $derived(
@@ -239,16 +245,19 @@
     return () => clearInterval(horloge);
   });
 
-  const noms = $derived(etat.pupitres.map((_, i) => o(`pupitre.${i}`)));
-  const mots = $derived({
-    haut: o("regler.haut"),
-    bas: o("regler.bas"),
-    juste: o("etat.juste"),
-    presque: o("etat.presque"),
-    faux: o("etat.faux"),
-    seul: o("etat.seul"),
-    tiree: o("etat.tiree"),
-  });
+  // Pour les lecteurs d'écran, le nom et l'état d'une barre ne sont jamais opaques : c'est tout ce
+  // qu'ils ont de sa couleur et de son battement, qui ne se cachent pas (§ 7).
+  const noms = $derived(etat.pupitres.map((_, i) => textes[`pupitre.${i}`]!));
+  const dire = (e: EtatBarre) => textes[`etat.${e}`]!;
+  const mots = {
+    haut: textes["regler.haut"]!,
+    bas: textes["regler.bas"]!,
+    juste: dire("juste"),
+    presque: dire("presque"),
+    faux: dire("faux"),
+    seul: dire("seul"),
+    tiree: dire("tiree"),
+  };
   const etiquette = (j: Jauge) =>
     [
       o(`geste.${j.action.type}`),
@@ -267,7 +276,7 @@
     data-geste={j.action.type}
     data-pupitre={j.pupitre}
     aria-label={etiquette(j)}
-    aria-describedby={noteDe(j)}
+    aria-describedby={lisible(`role.${roleDeJauge(j)}`) ? `note-${roleDeJauge(j)}` : undefined}
     aria-disabled={!actif || j.plein < 1}
     style:--part={j.plein}
     style:--teinte={j.pupitre === undefined ? "var(--or)" : VITRAUX[j.pupitre]}
@@ -283,8 +292,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"
         ><path d="M12 5V19M8 8L4 12L8 16M16 8L20 12L16 16" /></svg
       >
-    {:else}
+    {:else if lisible(`nom.${j.action.type}`)}
       <span>{o(`geste.${j.action.type}`)}</span>
+    {:else}
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-test="signe"
+        ><path d={SIGNES[j.action.type]} /></svg
+      >
     {/if}
   </button>
 {/snippet}
@@ -304,7 +317,7 @@
   {/if}
 {/snippet}
 
-{#snippet indication(etatBarre: string)}
+{#snippet indication(etatBarre: EtatBarre | null)}
   <div class="indication">
     <!-- Les lecteurs d'écran ont déjà ces mots, sur chaque barre et sur chaque jauge. -->
     <p aria-hidden="true" data-test="indication">
@@ -314,10 +327,10 @@
             ? "var(--or)"
             : VITRAUX[jaugeDite.pupitre]}
         ></i>
-        {o(`geste.${jaugeDite.action.type}`)} : <span>{o(noteDe(jaugeDite))}</span>
+        {o(`geste.${jaugeDite.action.type}`)} : <span>{o(`note.${roleDeJauge(jaugeDite)}`)}</span>
       {:else if actif && choisie !== null && etatBarre}
         <i style:background={VITRAUX[choisie]}></i>
-        {noms[choisie]} : <span>{etatBarre}</span>
+        {o(`pupitre.${choisie}`)} : <span>{o(`etat.${etatBarre}`)}</span>
       {/if}
     </p>
     <button
@@ -357,7 +370,7 @@
     <p class="dit" role="status">
       {etat.seuilA !== null ? o("etat.voute") : plein ? o("etat.plein") : ""}
     </p>
-    {#each NOTES as note (note)}<span id={note} hidden>{o(note)}</span>{/each}
+    {#each ROLES as r (r)}<span id="note-{r}" hidden>{o(`note.${r}`)}</span>{/each}
     {#if aideOuverte}
       <div
         class="aide"

@@ -16,6 +16,16 @@ export function roleDe(id: string): Role | null {
   return "levier" in effet && effet.levier === "secondaire" ? "tenue" : "bourdon";
 }
 
+/**
+ * Ce que porte une jauge du porche, tant que son nom est opaque (§ 7), dans un carré de vingt-quatre :
+ * une baie et la barre qui y entre ; une barre et l'anneau de l'écoute ; une voûte et son point.
+ */
+export const SIGNES: Readonly<Record<"pupitre" | "ecoute" | "orgue", string>> = {
+  pupitre: "M4 21V11A8 8 0 0 1 20 11V21M9.5 21V14.5H14.5V21",
+  ecoute: "M7 21V5H17V21M12 8.5A2.5 2.5 0 1 1 12 13.5A2.5 2.5 0 1 1 12 8.5",
+  orgue: "M3.5 17A8.5 8.5 0 0 1 20.5 17M12 15.4V15.6",
+};
+
 /** L'objet lui-même, au trait, dans un carré de vingt : ce qu'on a descendu, et non ce qu'il fait. */
 export const DESSINS: Readonly<Record<string, string>> = {
   // La loupe : un verre rond et son manche.

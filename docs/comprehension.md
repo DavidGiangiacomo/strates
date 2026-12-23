@@ -225,7 +225,16 @@ Ce sont les formules des fiches (§ 3 et § 7) : le coût d'un exemplaire, la r�
   - le joueur naturel accomplit le goulot avant le signal et le seuil au plus juste, le prévoyant les trois actes, « apprend » le premier seulement ;
   - le joueur naturel gagne dans le réseau 14 points sur 17 sans objet, et 11 avec ceux d'un jeu correct. Comme ailleurs, ces chiffres sont un plafond : ces joueurs n'ouvrent jamais l'aide.
 
-**À venir** : les actes propres du chœur, définis par la révision de sa fiche ([#63](https://github.com/DavidGiangiacomo/strates/issues/63) ; [fiche](strates/strate-5.md), § 7), et codés avec son opacité ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)). Dans une vraie partie, le graphe ne paraît jamais dans le réseau : κ n'y dépasse pas 38, et ne monte qu'à la descente.
+**Fait par [#101](https://github.com/DavidGiangiacomo/strates/issues/101)** : le chœur branché sur κ et sur l'opacité ([fiche](strates/strate-5.md), § 7). Toutes les strates jouables le sont désormais, de 1 à 7.
+- **Ses trois actes propres** entrent au barème : à l'œil (4), trois rapports différents approchés du premier lâcher ; l'accord riche (2), au moins 20 paires justes sur 28 au seuil ; la retenue (2), le seuil sans que la lueur soit retombée. Avec « sans aide » et « sans artefact », le chœur a ses 15 points.
+- **Son opacité** porte sur des mots seulement, puisque la strate n'écrit aucun nombre : les noms des gestes et des pupitres, le rôle de chaque jauge, la légende de l'arc et du battement. Le battement, les arcs, l'éclat, la lueur et les jauges ne se cachent jamais, et la lueur n'a pas de légende. Chaque nom et chaque rôle se lève au premier achat de son geste, la légende au premier rapport tenu cinq secondes. Le doigt qui montre les lève tous dès l'arrivée, le regard qui grossit les noms. Le délai les lève tous.
+- **Les lecteurs d'écran** gardent en clair le nom et l'état de chaque barre : ils disent ce que l'œil voit, et que l'opacité ne cache à personne.
+- **Mesuré par les joueurs automatiques**, sur douze graines, dans la fourchette que la fiche prévoyait :
+  - le joueur naturel accomplit « à l'œil » et la retenue ; l'impatient, « à l'œil » seulement ; le parfait, les trois sans objet, mais jamais « à l'œil » avec ceux d'un jeu correct, qui posent d'avance un des rapports à viser ;
+  - le joueur naturel gagne dans le chœur 13 points sur 15 sans objet, et 10 avec ceux d'un jeu correct ;
+  - arrivé avec κ = 48 ou 39, il descend à la dette avec 61 s'il a laissé ses objets en haut, ou 49 s'il les a gardés : à un point du graphe. Comme ailleurs, ces chiffres sont un plafond : ces joueurs n'ouvrent jamais l'aide.
+
+Dans une vraie partie, le graphe ne paraît jamais dans le réseau : κ n'y dépasse pas 38, et ne monte qu'à la descente.
 
 ## 9. Questions ouvertes
 

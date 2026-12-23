@@ -517,9 +517,43 @@ Ce qui peut être opaque sans nombres, ce sont les mots, et les encoches :
 - Une formule sans chiffres serait un repère, et les repères existent déjà : ce sont eux, les « formules réelles » du chœur, et on les gagne en jouant.
 - Elle ne servirait presque à personne : à κ = 55, le meilleur joueur n'en verrait qu'une.
 
+### Dans le code ([#101](https://github.com/DavidGiangiacomo/strates/issues/101))
+
+*Choix tranché le 23 décembre 2026 : tant que leur nom est opaque, les trois jauges du porche montrent un dessin ; le mot le remplace une fois levé.*
+
+- **Des éclats de verre** : l'alphabet de la strate est ◇◆◈▢▣▦▧▨. Pas de triangle, qui dirait de quel côté une barre est fausse. Pas de rond, qui est l'anneau de l'écoute. Chaque état d'une barre y a son signe, et chaque pupitre le sien : on peut les reconnaître avant de les lire.
+- **Ce qui est opaque à l'arrivée** (`OPAQUES`, `logique/regles.ts`) :
+
+  | Élément | Où il s'écrit | Levé par l'usage |
+  |---|---|---|
+  | quatre noms : élargir, faire entrer, s'écouter, le point d'orgue | l'indication, le porche, le graphe | le premier achat de chacun ; celui de « faire entrer » lève aussi les noms des pupitres |
+  | cinq rôles : les notes des jauges, et le dessin « élargir » de l'aide | l'indication, l'aide | le même achat ; le bourdon, qui ne détonne pas, a son rôle à lui |
+  | l'arc et le battement : les états d'une barre, et les dessins « juste » et « presque » de l'aide | l'indication, l'aide, le graphe | le premier rapport tenu cinq secondes, en présence du joueur |
+
+- **Le porche** : une baie et la barre qui y entre, une barre et l'anneau de l'écoute, une voûte et son point. Le rang garde son icône, opaque ou levé.
+- **L'aide reste ouverte à tous** : ses cinq dessins se voient dès l'arrivée. Seules trois légendes attendent ; « régler » et « terne » se lisent tout de suite.
+- **Les lecteurs d'écran** ont toujours le nom et l'état de chaque barre. C'est tout ce qu'ils ont de sa couleur, de l'arc et du battement, que rien ne cache à l'œil. Le nom d'une jauge, lui, reste un signe jusqu'à sa levée, et son rôle ne se dit pas.
+- **Les raccourcis** : le doigt qui montre lève tout, le regard qui grossit les noms. Sur le pavement, ils sont toujours éclairés.
+- **Le délai** vaut 8 min à κ = 48, et 9 min 30 à κ = 39. En simulation, le joueur naturel lève le rang et l'arc dans la première minute, et « faire entrer » vers la septième. L'écoute et le point d'orgue ne se présentent que plus tard : c'est toujours le délai qui les lève.
+- **Les actes** : la logique signale « à l'œil » au troisième rapport, « l'accord riche » et « la retenue » au seuil. Mesuré sur douze graines, sans aide ouverte :
+
+  | Joueur | À l'œil | L'accord riche | La retenue | Points sur 15 |
+  |---|---|---|---|---|
+  | naturel, sans objet | 12 sur 12 | 0 | 12 sur 12 | 13 |
+  | naturel, objets d'un jeu correct | 11 sur 12 | 0 | 12 sur 12 | 10, une fois 6 |
+  | apprend, sans objet | 11 sur 12 | 0 | 12 sur 12 | 13, une fois 9 |
+  | apprend, objets d'un jeu correct | 10 sur 12 | 0 | 12 sur 12 | 10, deux fois 6 |
+  | impatient, sans objet | 12 sur 12 | 0 | 0 | 11 |
+  | impatient, objets d'un jeu correct | 11 sur 12 | 0 | 0 | 8, une fois 4 |
+  | parfait, sans objet | 10 sur 12 | 12 sur 12 | 12 sur 12 | 15, deux fois 11 |
+  | parfait, objets d'un jeu correct | **0** | 12 sur 12 | 12 sur 12 | 8 |
+
+  Le joueur naturel est au haut de la fourchette prévue plus haut : il arrive dans la dette avec κ = 61 ou 49.
+- **« À l'œil » se joue sur quatre rapports**, pas sur neuf : le double, le triple, le quadruple et deux fois et demie. Une fois et demie est la place du deuxième pupitre, qui entre déjà trop près. Les quatre plus petits se tiennent d'abord entre deux autres pupitres : leur repère est posé avant qu'on les vise depuis le bourdon. Ce qui monte pose d'avance deux fois et demie : avec lui, il faut le double, le triple **et** le quadruple. Le parfait, qui laisse le quadruple de côté, n'y arrive jamais. À reprendre à l'équilibrage ([#102](https://github.com/DavidGiangiacomo/strates/issues/102)).
+
 ## 8. Artefacts reçus
 
-Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des caves **décoratifs** ; ceux de la surface sont des cailloux. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) : leurs effets suivent la réception par famille ci-dessous. Les multiplicateurs et les repères sont codés ([#87](https://github.com/DavidGiangiacomo/strates/issues/87)) ; les raccourcis viendront avec l'opacité ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)), et les effets uniques avec [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
+Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des caves **décoratifs** ; ceux de la surface sont des cailloux. Les catalogues sont dans [`artefacts.md`](../artefacts.md), § 8 ([#57](https://github.com/DavidGiangiacomo/strates/issues/57)) : leurs effets suivent la réception par famille ci-dessous. Les multiplicateurs et les repères sont codés ([#87](https://github.com/DavidGiangiacomo/strates/issues/87)), les raccourcis aussi, avec l'opacité ([#101](https://github.com/DavidGiangiacomo/strates/issues/101), § 7) ; les effets uniques viendront avec [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
 
 | Famille d'effet | Réception dans le chœur |
 |---|---|
@@ -562,7 +596,7 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 - **Durée** : avec les objets d'un jeu correct, × 1,75 (la roue qui retient et le grave qui dure), la strate dure 1 h 53, et 1 h 51 avec le levier `tenue`. C'est la cible de 2 heures.
 - **Le levier `tenue`** ne touche pas aux Voix, et ne fait gagner que deux minutes : il épargne des gestes.
 - **Les objets ne rapportent pas de points** : 14 avec ou sans (§ 9). Ils rapportent du temps.
-- **Les repères posés d'avance** retirent leurs rapports de ceux que l'acte « à l'œil » peut compter : trois au plus. Il en reste six, et il en faut trois. En simulation, avec les deux objets, le joueur naturel en approche encore trois dans onze parties sur douze ; sans objet, trois ou quatre.
+- **Les repères posés d'avance** retirent leurs rapports de ceux que l'acte « à l'œil » peut compter : trois au plus. Il en reste six, et il en faut trois ; mais trois seulement se visent vraiment, le double, le triple et le quadruple (§ 7). En simulation, avec les deux objets, le joueur naturel en approche encore trois dans onze parties sur douze ; sans objet, trois ou quatre.
 - **Le joueur réflexe** n'atteint pas le seuil, même avec les dix objets de l'atelier et du réseau (I4).
 - **I2** : le noyau plafonne le produit des multiplicateurs à × 4. Au plafond, tout sur le bourdon, la strate dure encore 1 h 15.
 - **I5** : toute la simulation du § 4 est faite **sans aucun artefact**. Le joueur naturel finit en 2 h 18, le distrait en 2 h 50, le prudent en 2 h 42, sous les 3 h 15. À la précision mesurée au jouet, ces deux-là dépassent (§ 4). Un accord pauvre et jamais revu peut dépasser ; revu, même tard, il ne dépasse plus (§ 4).
@@ -574,7 +608,7 @@ Les objets du réseau sont **puissants**, ceux de l'atelier **utiles**, ceux des
 
 - **La logique** : `etat.objets` garde les objets qui agissent ici, relus à chaque tick. L'état passe en version 2. `REPERES_POSES` (`logique/regles.ts`) donne les repères de chacun ; ils s'ajoutent à ceux qu'on a tenus, sans se confondre avec eux. La strate nomme les cinq objets du réseau (`nommes()`).
 - **Sur le pavement** (`vue/objets.ts`) : sous la jauge du bourdon, là où les autres barres ont leurs deux boutons, chaque objet est dessiné tel qu'on l'a descendu ([#86](https://github.com/DavidGiangiacomo/strates/issues/86), § 6).
-- **Il s'éclaire quand il agit** : toujours pour le bourdon ; quand un pupitre glisse pour la tenue ; quand ses encoches se voient pour un repère. Les raccourcis et les objets étranges restent éteints jusqu'à [#101](https://github.com/DavidGiangiacomo/strates/issues/101) et [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
+- **Il s'éclaire quand il agit** : toujours pour le bourdon et pour les raccourcis ; quand un pupitre glisse pour la tenue ; quand ses encoches se voient pour un repère. Les objets étranges restent éteints jusqu'à [#118](https://github.com/DavidGiangiacomo/strates/issues/118).
 - **Un lecteur d'écran** ne les lit pas là : l'inventaire du noyau les nomme et les décrit.
 - **La barre du bourdon** s'élargit du multiplicateur comme elle le ferait de rangs en plus.
 
@@ -654,7 +688,7 @@ L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les po
   - À la souris et au clavier, elle suit la jauge survolée, ou celle qui a le focus. Au doigt, rien ne survole : elle dit trois secondes la jauge touchée, même si elle n'est pas pleine. Un réglage la rend à la barre.
   - Un éclat de verre, à la couleur du pupitre, dit de quelle barre elle parle. Il est doré pour ce qui concerne tout le chœur.
   - Le bourdon a sa propre note, « attirer davantage, sans détonner » : son rang est le seul qui ne dérange rien (§ 3).
-  - Les lecteurs d'écran ne la lisent pas : ils ont déjà l'état de chaque barre, et chaque jauge est décrite par sa note.
+  - Les lecteurs d'écran ne la lisent pas : ils ont déjà l'état de chaque barre, et chaque jauge est décrite par sa note, une fois son rôle levé.
 - **L'aide**, « avant de chanter », a cinq dessins, chacun sur une indication :
   - « régler, plus haut, plus bas » ;
   - « ensemble, juste : attirer des voix » ;
@@ -664,7 +698,7 @@ L'écran de fouille appartient au noyau. Il écrit la valeur convertible, les po
 - **Rien ne s'y mesure.** Les vitraux de l'aide sont coupés au pied : on n'y lit aucun rapport. La légende des arcs et du battement, c'est elle qui la donne, en dessin ; la nef n'en porte pas.
 - **Les états** sont « juste », « presque », « faux », et « loin » pour une barre qui ne répond à aucune autre. Pendant qu'on la tire, « en silence ». Aucun ne dit de quel côté.
 - **La trace** : un mot, « tenir ». Le dernier accord se dessine au fond ([#109](https://github.com/DavidGiangiacomo/strates/issues/109)).
-- **Reste à faire** : l'opacité des notes et de l'aide, à leur palier ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)). Jusque-là, tout se lit dès l'arrivée.
+- **À l'arrivée**, une partie de ces mots est opaque ([#101](https://github.com/DavidGiangiacomo/strates/issues/101), § 7) : l'indication s'écrit en éclats de verre, et trois légendes de l'aide aussi.
 
 ## 12. Critère R5
 
@@ -717,7 +751,7 @@ Ce qui la fait tenir :
 6. **La marge à 20 cents** : plus facile à l'œil et au doigt, elle garde les mêmes accords, de 15 à 21 paires justes. Mais la comma (21,5 cents) y devient presque juste, et une leçon se perd. Le jouet n'a pas trouvé 15 cents trop fins ; à reprendre si la recette dit le contraire, ou si trop de joueurs s'arrêtent loin du rapport pur (§ 4).
 7. **La fatigue de l'oreille** (§ 6) : le silence au repos suffit-il sur deux heures ? À juger avec le son ([#100](https://github.com/DavidGiangiacomo/strates/issues/100)), et à faire entendre à la recette.
 8. **Les lecteurs d'écran** : la strate est faite pour l'œil et l'oreille. Elle se joue au clavier, et dit en mots l'état de chaque barre et de l'accord ([#86](https://github.com/DavidGiangiacomo/strates/issues/86), § 6). Est-ce encore le même jeu ? À observer à la recette ([#112](https://github.com/DavidGiangiacomo/strates/issues/112)).
-9. **κ à l'arrivée dans la dette** (§ 7) : le lien de départ de la dette suppose κ = 60, ce qu'atteint le joueur naturel sans objet. Avec les objets d'un jeu correct, il arrive avec 45 à 49, et ne voit pas le graphe. À reprendre quand les actes seront codés ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)).
+9. **κ à l'arrivée dans la dette** (§ 7) : le lien de départ de la dette suppose κ = 60, ce qu'atteint le joueur naturel sans objet. Avec les objets d'un jeu correct, il arrive avec 45 à 49, et ne voit pas le graphe. Les actes codés ([#101](https://github.com/DavidGiangiacomo/strates/issues/101)) le confirment : 61 sans objet, et 49 avec, à un point du graphe. À reprendre à l'équilibrage ([#102](https://github.com/DavidGiangiacomo/strates/issues/102)).
 10. **Faire taire un pupitre** : écarté, pour garder peu de gestes. La mise en avant du pupitre qu'on affine (§ 6) en tient lieu.
 11. **Le temps hors ligne des politiques propres** : la question 5 de la [fiche des caves](strate-2.md), § 13, vaut aussi ici.
 12. **La remontée finale** (§ 10) : à décider avec [#128](https://github.com/DavidGiangiacomo/strates/issues/128).

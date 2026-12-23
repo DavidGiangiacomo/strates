@@ -22,8 +22,7 @@ export type Bareme = Readonly<Record<NumeroStrate, Readonly<Record<string, numbe
 
 /**
  * Le barème de docs/comprehension.md, § 2. Les actes génériques sont constatés par le noyau ; les
- * autres, la strate les signale par un événement `{ type: "acte" }`. Les actes propres de la strate 5
- * viendront avec son code.
+ * autres, la strate les signale par un événement `{ type: "acte" }`.
  */
 export const BAREME: Bareme = {
   1: { [SANS_AIDE]: 3, [CREUSER_AVANT_FISSURE]: 5 },
@@ -47,7 +46,13 @@ export const BAREME: Bareme = {
     "route-avant-la-source": 3,
     "au-plus-juste": 2,
   },
-  5: { [SANS_AIDE]: 4, [SANS_ARTEFACT]: 3 },
+  5: {
+    [SANS_AIDE]: 4,
+    [SANS_ARTEFACT]: 3,
+    "a-l-oeil": 4,
+    "accord-riche": 2,
+    retenue: 2,
+  },
   6: {
     [SANS_AIDE]: 3,
     [SANS_ARTEFACT]: 3,

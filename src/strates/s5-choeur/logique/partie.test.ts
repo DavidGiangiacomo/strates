@@ -17,12 +17,13 @@ import {
 } from "../../../../sim/joueurs/choeur";
 import { CATALOGUE } from "../../../noyau/logique/catalogue";
 import { pointsDeFouille, preselection } from "../../../noyau/logique/artefacts";
+import { BAREME, delaiLevee, gainDesActes } from "../../../noyau/logique/comprehension";
 import { creerEtatNoyau } from "../../../noyau/logique/etat";
 import { Noyau } from "../../../noyau/logique/noyau";
 import { Registre, type StrateQuelconque } from "../../../noyau/logique/registre";
 import { textes } from "../textes.fr";
 import { accord, logique, type EtatChoeur } from ".";
-import { LUEUR } from "./regles";
+import { ACTES, LUEUR, OPAQUES } from "./regles";
 
 const I5 = 3 * 3600 + 15 * 60;
 
@@ -37,6 +38,7 @@ async function jouer(
     limite = 5 * 3600,
     absence = null as { a: number; duree: number } | null,
     artefacts = [] as string[],
+    kappa = 0,
   } = {},
 ) {
   const registre = new Registre();
@@ -47,9 +49,12 @@ async function jouer(
   const etatNoyau = creerEtatNoyau(graine, 0);
   etatNoyau.profondeur = 5;
   etatNoyau.artefacts = [...artefacts];
+  etatNoyau.kappa = kappa;
   const noyau = new Noyau(registre, etatNoyau);
   await noyau.demarrer(0);
   const joueur = creerJoueur(noyau, profil, graine);
+  /** À quelle seconde chaque élément opaque s'est levé (§ 7). */
+  const leves: Record<string, number> = {};
   let horloge = 0;
   let t = 0;
   for (; t < limite && !noyau.seuil.atteint; t++) {
@@ -58,6 +63,9 @@ async function jouer(
       noyau.rattraper((t + horloge) * 1000);
     }
     joueur.seconde(t);
+    if (Object.keys(leves).length === Object.keys(OPAQUES).length) continue;
+    const opaques = noyau.elementsOpaques();
+    for (const id of Object.values(OPAQUES)) if (!opaques.has(id)) leves[id] ??= t;
   }
   const etat = noyau.etatStrate as EtatChoeur;
   return {
@@ -68,6 +76,9 @@ async function jouer(
     points: pointsDeFouille(etat.cumul),
     justes: accord(etat).justes,
     ruptures: joueur.ruptures(),
+    leves,
+    /** Les actes notés au journal ; « sans artefact » ne le sera qu'à la descente. */
+    actes: noyau.etat.meta.journal.strates.at(-1)!.actes,
   };
 }
 
@@ -142,6 +153,34 @@ describe("les joueurs automatiques du chœur", { timeout: 30_000 }, () => {
       expect(sans.etat.aLoeil.length).toBeGreaterThanOrEqual(3);
       expect(avec.etat.aLoeil.length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("accomplissent les actes de la fiche (§ 7) : le naturel l'œil et la retenue, le parfait les trois", async () => {
+    const propres = Object.values(ACTES) as string[];
+    const actes = async (...a: Parameters<typeof jouer>) =>
+      (await jouer(...a)).actes.filter((x) => propres.includes(x));
+    expect(await actes(NATUREL)).toEqual([ACTES.aLoeil, ACTES.retenue]);
+    expect(await actes(NATUREL, { artefacts: JEU_CORRECT })).toEqual([ACTES.aLoeil, ACTES.retenue]);
+    expect(await actes(PARFAIT)).toEqual([ACTES.aLoeil, ACTES.accordRiche, ACTES.retenue]);
+    expect(await actes(IMPATIENT)).toEqual([ACTES.aLoeil]);
+    // Avec « sans aide » : 10 points, et 3 de plus pour qui a laissé ses objets en haut.
+    expect(gainDesActes(BAREME, 5, (await jouer(NATUREL)).actes)).toBe(10);
+  });
+
+  it("voient les mots se lever à l'usage, et le reste au délai ; le doigt qui montre lève tout", async () => {
+    const { leves } = await jouer(NATUREL, { kappa: 48 });
+    // Le premier arc et le premier rang viennent dans la première minute.
+    for (const id of [OPAQUES.accord, OPAQUES.nomRang, OPAQUES.roleRang, OPAQUES.roleBourdon]) {
+      expect(leves[id], id).toBeLessThan(60);
+    }
+    // Le troisième pupitre entre vers sept minutes, un peu avant le délai.
+    expect(leves[OPAQUES.nomPupitre]! / 60).toBeCloseTo(7, 0);
+    // L'écoute et le point d'orgue ne se présentent que plus tard : le délai les a déjà levés.
+    for (const id of [OPAQUES.nomEcoute, OPAQUES.nomOrgue]) {
+      expect(Math.abs(leves[id]! - delaiLevee(48)), id).toBeLessThan(2);
+    }
+    const avec = await jouer(NATUREL, { kappa: 39, artefacts: JEU_CORRECT, limite: 10 });
+    expect(Object.values(avec.leves)).toEqual(Object.values(OPAQUES).map(() => 0));
   });
 
   it("même avec tous les objets, le réflexe n'atteint pas le seuil en cinq heures (I4)", async () => {

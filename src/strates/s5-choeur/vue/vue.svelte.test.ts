@@ -13,13 +13,14 @@ import type {
 } from "../../../noyau/logique/types";
 import { effetsActifs, valeurPourPoints } from "../../../noyau/logique/artefacts";
 import { CATALOGUE } from "../../../noyau/logique/catalogue";
+import { elementsParCle, glyphes } from "../../../noyau/logique/opacite";
 import { logique, type ActionChoeur, type EtatChoeur } from "../logique";
 import { deplacer } from "../logique/accords";
 import { creerPupitre, etatInitial } from "../logique/etat";
-import { LUEUR } from "../logique/regles";
+import { LUEUR, OPAQUES } from "../logique/regles";
 import { DUREES_ECOUTE } from "./chant";
 import { FLAMMES, PRESSE } from "./flammes";
-import { DESSINS, roleDe } from "./objets";
+import { DESSINS, roleDe, SIGNES } from "./objets";
 import Valeur from "./Valeur.svelte";
 import Vue from "./Vue.svelte";
 
@@ -40,12 +41,22 @@ const CTX: ContexteTick = {
   emettre: () => {},
 };
 
+/** Les éléments encore opaques : la vue les lit à travers la couche, comme dans le jeu (§ 7). */
+const opaques = $state<{ liste: string[] }>({ liste: [] });
+const elementDe = elementsParCle(logique.opacite!);
+const lisible = (element: string) => !opaques.liste.includes(element);
+const o = (cle: string) => {
+  const [texte, element] = [strate.textes[cle] ?? `?${cle}`, elementDe.get(cle)];
+  return element && !lisible(element) ? glyphes(cle, texte, strate.glyphes) : texte;
+};
+
 let composant: ReturnType<typeof mount> | null = null;
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   if (composant) unmount(composant);
   composant = null;
   possedes = [];
+  opaques.liste = [];
   aides = 0;
   document.body.innerHTML = "";
   vi.useRealTimers();
@@ -79,8 +90,8 @@ function monter(modifs: (etat: EtatChoeur) => void = () => {}, mode: "jeu" | "re
       etat,
       agir: (action: ActionChoeur) => actions.push(action),
       noyau: commandes,
-      o: (cle: string) => strate.textes[cle] ?? `?${cle}`,
-      lisible: () => true,
+      o,
+      lisible,
       mode,
       son,
     },
@@ -453,6 +464,97 @@ describe("l'aide (fiche, § 11)", () => {
   });
 });
 
+describe("l'opacité (fiche, § 7)", () => {
+  const eclats = new RegExp(`^[${strate.glyphes}](?: [${strate.glyphes}])*$`, "u");
+  const dit = () =>
+    document.querySelector("[data-test=indication]")!.textContent!.trim().replace(/\s+/g, " ");
+  const survoler = (e: Element) => {
+    e.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+    flushSync();
+  };
+  const lever = (...elements: string[]) => {
+    opaques.liste = opaques.liste.filter((e) => !elements.includes(e));
+    flushSync();
+  };
+  beforeEach(() => void (opaques.liste = Object.values(OPAQUES)));
+
+  it("écrit l'indication en éclats de verre, puis en mots, le nom et l'état chacun à son heure", () => {
+    monter(accorde(3));
+    for (const partie of dit().split(" : ")) expect(partie).toMatch(eclats);
+    lever(OPAQUES.accord);
+    expect(dit().split(" : ")[0]).toMatch(eclats);
+    expect(dit()).toMatch(/ : juste$/);
+    lever(OPAQUES.nomPupitre);
+    expect(dit()).toBe("la voix bleue : juste");
+  });
+
+  it("dit le nom d'une jauge, puis son rôle ; celui du bourdon est à part", () => {
+    monter(accorde(3));
+    survoler(jauges("rang")[1]!);
+    for (const partie of dit().split(" : ")) expect(partie).toMatch(eclats);
+    lever(OPAQUES.nomRang, OPAQUES.roleRang);
+    expect(dit()).toBe("élargir : attirer davantage, et détonner");
+    survoler(jauges("rang")[0]!);
+    expect(dit()).toMatch(/^élargir : /);
+    expect(dit().split(" : ")[1]).toMatch(eclats);
+  });
+
+  it("montre au porche un dessin par jauge ; le mot le remplace une fois levé", () => {
+    monter(accorde(7));
+    const trait = (geste: string) => jauges(geste)[0]!.querySelector("path")?.getAttribute("d");
+    expect(trait("pupitre")).toBe(SIGNES.pupitre);
+    expect(trait("ecoute")).toBe(SIGNES.ecoute);
+    expect(jauges("pupitre")[0]!.textContent!.trim()).toBe("");
+    lever(OPAQUES.nomPupitre);
+    expect(trait("pupitre")).toBeUndefined();
+    expect(jauges("pupitre")[0]!.textContent!.trim()).toBe("faire entrer");
+    expect(trait("ecoute")).toBe(SIGNES.ecoute);
+    unmount(composant!);
+    monter(accorde(8));
+    expect(trait("orgue")).toBe(SIGNES.orgue);
+  });
+
+  it("laisse voir le battement, les arcs, les jauges, et les gestes marcher", () => {
+    const { actions } = monter(accorde(4));
+    expect(document.querySelectorAll(".arc").length).toBeGreaterThan(0);
+    expect(jauges("rang")).toHaveLength(4);
+    cliquer(jauges("pupitre")[0]!);
+    expect(actions).toEqual([{ type: "pupitre" }]);
+  });
+
+  it("dit toujours aux lecteurs d'écran le nom et l'état d'une barre, et tait les rôles opaques", () => {
+    monter(accorde(3));
+    expect(barre(1).getAttribute("aria-label")).toBe("la voix bleue");
+    expect(barre(1).getAttribute("aria-valuetext")).toBe("juste");
+    expect(document.querySelector("[role=status]")!.textContent!.trim()).toBe("ensemble, juste");
+    const rang = jauges("rang")[1]!;
+    expect(rang.getAttribute("aria-label")).toMatch(/, la voix bleue, prêt$/);
+    expect(rang.getAttribute("aria-label")).not.toContain("élargir");
+    expect(rang.hasAttribute("aria-describedby")).toBe(false);
+    lever(OPAQUES.nomRang, OPAQUES.roleRang);
+    expect(rang.getAttribute("aria-label")).toBe("élargir, la voix bleue, prêt");
+    const note = document.getElementById(rang.getAttribute("aria-describedby")!);
+    expect(note!.textContent).toBe(strate.textes["note.rang"]);
+  });
+
+  it("montre dans l'aide les cinq dessins, sans nommer ce qui est encore opaque", () => {
+    monter(accorde(3));
+    cliquer(document.querySelector("[data-test=lien-aide]")!);
+    const legende = (dessin: string) =>
+      document.querySelector(`[data-dessin=${dessin}]`)!.textContent!.trim();
+    expect(document.querySelectorAll("[data-dessin] svg")).toHaveLength(5);
+    expect(legende("regler")).toBe(strate.textes["aide.regler"]);
+    expect(legende("terne")).toBe(strate.textes["aide.terne"]);
+    for (const d of ["juste", "presque", "elargir"]) expect(legende(d), d).toMatch(eclats);
+    lever(OPAQUES.accord);
+    expect(legende("juste")).toBe(strate.textes["aide.juste"]);
+    expect(legende("presque")).toBe(strate.textes["aide.presque"]);
+    expect(legende("elargir")).toMatch(eclats);
+    lever(OPAQUES.roleRang);
+    expect(legende("elargir")).toBe(strate.textes["aide.elargir"]);
+  });
+});
+
 describe("au clavier (fiche, § 6)", () => {
   it("va d'une barre à l'autre à gauche et à droite, sans passer par le bourdon ni sortir de la nef", () => {
     const { actions } = monter(accorde(3));
@@ -553,7 +655,7 @@ describe("les objets d'en haut, au pied du bourdon (fiche, § 8)", () => {
     expect(recus.every((id) => roleDe(id) !== null)).toBe(true);
   });
 
-  it("s'éclairent quand ils agissent : le bourdon toujours, la tenue quand un pupitre glisse, le repère sur la barre choisie", () => {
+  it("s'éclairent quand ils agissent : le bourdon et les noms toujours, la tenue quand un pupitre glisse, le repère sur la barre choisie", () => {
     const { appliquer, attendre } = avecObjets(
       4,
       "s3-etau",
@@ -563,15 +665,14 @@ describe("les objets d'en haut, au pied du bourdon (fiche, § 8)", () => {
       "s4-compteur",
     );
     // Le premier pupitre est choisi dès l'arrivée : ses encoches se voient déjà.
-    expect(agissent()).toEqual(["s4-jauge", "s4-conduite"]);
+    expect(agissent()).toEqual(["s4-carnet", "s4-jauge", "s4-conduite"]);
     // Un rang : le pupitre glisse, et ce qui tient le retient.
     cliquer(jauges("rang")[2]!);
     appliquer();
     expect(agissent()).toContain("s3-etau");
     attendre(DUREES_ECOUTE.arrivee + 1);
     expect(agissent()).not.toContain("s3-etau");
-    // Les noms attendent l'opacité (#101), les objets étranges #118.
-    expect(agissent()).not.toContain("s4-carnet");
+    // Les objets étranges attendent #118.
     expect(agissent()).not.toContain("s4-compteur");
   });
 
