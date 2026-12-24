@@ -6,7 +6,7 @@
 // il se tait. Quand on règle une barre, on l'entend quelques secondes, avec le bourdon et les barres
 // qui battent contre elle ; quand l'accord se fait plein, tous chantent une fois.
 import type { ReglageNote, ReglageVoix, Timbre } from "../../../noyau/logique/types";
-import { accordDe, MARGE, TERMES } from "../logique/accords";
+import { accordDe, MARGE, RAPPORTS, TERMES } from "../logique/accords";
 
 /** Le bourdon, en hertz : trois fois la note de la voûte du réseau (61,75 Hz). */
 export const BOURDON = 185.25;
@@ -90,6 +90,54 @@ export function chant(
     panoramique: placeDe(i, hauteurs.length),
     glissement: volume > 0 ? NAISSANCE : tiree === null ? EXTINCTION : SILENCE,
   }));
+}
+
+/**
+ * Le renfort : les rapports difficiles ne battent presque pas, tant l'harmonique que leurs deux voix ont
+ * en commun est faible dans une flûte. Quand une telle paire est fausse, deux sinus la redoublent, un
+ * par voix, chacun à sa vraie hauteur : ils battent d'eux-mêmes, au même pas que les voix. Dès que la
+ * paire est juste, ils se taisent, et le son se pose.
+ */
+export const RENFORT = 0.09;
+/** Le double, le triple, le quadruple, et une fois et demie : une flûte y bat assez. */
+const BATTENT_SEULS: readonly number[] = [3 / 2, 2, 3, 4].map((r) => RAPPORTS.indexOf(r as 2));
+
+/** Les deux voix du renfort, pour la barre qu'on règle ; avec le bourdon, s'il est de la paire. */
+export function renfort(
+  hauteurs: readonly number[],
+  ecoute: Ecoute,
+  {
+    tiree = null,
+    marge = MARGE,
+    volume = RENFORT,
+  }: { tiree?: number | null; marge?: number; volume?: number } = {},
+): [ReglageVoix, ReglageVoix] {
+  const rien: ReglageVoix = { frequence: BOURDON, volume: 0, glissement: SILENCE };
+  if (tiree !== null || ecoute.genre !== "reglage") return [rien, rien];
+  const { barre } = ecoute;
+  const candidates = accordDe(hauteurs, marge)
+    .paires.filter((p) => p.etat === "fausse" && (p.a === barre || p.b === barre))
+    .filter((p) => p.rapport !== null && !BATTENT_SEULS.includes(p.rapport))
+    .map((p) => {
+      const [haut, bas] = TERMES[p.rapport!]!;
+      const [ha, hb] = [hauteurs[p.a]!, hauteurs[p.b]!];
+      // L'harmonique commune, telle que chacune des deux voix la chante.
+      return [Math.min(ha, hb) * haut, Math.max(ha, hb) * bas].map((h) => BOURDON * h);
+    })
+    .filter(([f]) => f! <= NOTE_MAX);
+  // La première paire est celle du bourdon, si elle y est : c'est sur lui qu'on s'accorde.
+  const [paire] = candidates;
+  if (!paire) return [rien, rien];
+  const voix = {
+    volume: volume * PART_FAUSSE,
+    timbre: "sinus",
+    panoramique: placeDe(barre, hauteurs.length),
+    glissement: NAISSANCE,
+  } as const;
+  return [
+    { ...voix, frequence: paire[0]! },
+    { ...voix, frequence: paire[1]! },
+  ];
 }
 
 /**

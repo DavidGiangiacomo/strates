@@ -75,9 +75,11 @@ function monter(modifs: (etat: EtatChoeur) => void = () => {}, mode: "jeu" | "re
   const actions: ActionChoeur[] = [];
   const voix: Record<string, ReglageVoix> = {};
   const notes: ReglageNote[] = [];
+  const joues: string[] = [];
+  const ambiances: Record<string, number> = {};
   const son: SonStrate = {
-    jouer() {},
-    ambiance() {},
+    jouer: (nom) => void joues.push(nom),
+    ambiance: (nom, reglage) => void (ambiances[nom] = reglage?.volume ?? 1),
     voix: (id, reglage) => {
       if (reglage) voix[id] = reglage;
       else delete voix[id];
@@ -112,10 +114,23 @@ function monter(modifs: (etat: EtatChoeur) => void = () => {}, mode: "jeu" | "re
   };
   const chantent = () =>
     Object.keys(voix)
-      .filter((id) => voix[id]!.volume! > 0)
+      .filter((id) => id.startsWith("pupitre-") && voix[id]!.volume! > 0)
       .map((id) => Number(id.split("-")[1]))
       .sort((a, b) => a - b);
-  return { etat, actions, avancer, appliquer, attendre, chantent, notes };
+  /** Le renfort bat-il sous la barre qu'on règle ? */
+  const renforce = () => (voix["renfort-0"]?.volume ?? 0) > 0;
+  return {
+    etat,
+    actions,
+    avancer,
+    appliquer,
+    attendre,
+    chantent,
+    notes,
+    joues,
+    ambiances,
+    renforce,
+  };
 }
 
 const barre = (i: number) => document.querySelectorAll<HTMLElement>('[role="slider"]')[i - 1]!;
@@ -726,11 +741,73 @@ describe("ce qu'on entend (fiche, § 6)", () => {
   });
 
   it("se tait et ne se règle plus pendant la remontée", () => {
-    const { chantent, actions } = monter(accorde(8), "remontee");
+    const { chantent, actions, joues } = monter(accorde(8), "remontee");
     expect(document.querySelectorAll('[role="slider"], .cran')).toHaveLength(0);
     cliquer(jauges("rang")[0]!);
     cliquer(jauges("orgue")[0]!);
     expect(actions).toEqual([]);
     expect(chantent()).toEqual([]);
+    expect(joues).toEqual([]);
+  });
+
+  it("une paire difficile bat avec un renfort, tant qu'elle est fausse", () => {
+    const { appliquer, attendre, renforce } = monter((e) => {
+      e.pupitres = [creerPupitre(1, 0), creerPupitre(deplacer(5 / 4, 20), 0)];
+    });
+    expect(renforce()).toBe(false);
+    touche(barre(1), "ArrowDown");
+    appliquer();
+    expect(renforce()).toBe(true);
+    touche(barre(1), "ArrowDown", true);
+    appliquer();
+    expect(renforce()).toBe(false);
+    attendre(4);
+    expect(renforce()).toBe(false);
+  });
+
+  it("les pas d'un rang, et de ceux qui entrent ; rien de ce qui était là", () => {
+    const { appliquer, joues } = monter(accorde(4));
+    expect(joues).toEqual([]);
+    cliquer(jauges("rang")[1]!);
+    appliquer();
+    expect(joues.splice(0)).toEqual(["pas"]);
+    cliquer(jauges("ecoute")[0]!);
+    appliquer();
+    expect(joues.splice(0)).toEqual(["inspiration"]);
+    cliquer(jauges("pupitre")[0]!);
+    appliquer();
+    expect(joues.splice(0)).toEqual(["entree"]);
+  });
+
+  it("un soupir quand la lueur retombe, sauf si elle montait à peine", () => {
+    const { appliquer, avancer, joues } = monter(accorde(4));
+    avancer(2);
+    cliquer(jauges("rang")[0]!);
+    appliquer();
+    expect(joues.splice(0)).toEqual(["pas"]);
+    avancer(30);
+    cliquer(jauges("rang")[0]!);
+    appliquer();
+    expect(joues).toEqual(["pas", "soupir"]);
+  });
+
+  it("la pierre au point d'orgue, puis la foule, qui baisse quand l'accord est plein, puis la clé", () => {
+    const { etat, appliquer, avancer, joues, ambiances } = monter((e) => {
+      accorde(8)(e);
+      e.pupitres[7]!.hauteur = deplacer(4 / 3, 25);
+    });
+    expect(ambiances.foule).toBe(0);
+    cliquer(jauges("orgue")[0]!);
+    appliquer();
+    expect(joues.splice(0)).toEqual(["pierre"]);
+    const attend = ambiances.foule!;
+    expect(attend).toBeGreaterThan(0);
+    etat.pupitres[7]!.hauteur = 4 / 3;
+    flushSync();
+    expect(ambiances.foule).toBeGreaterThan(0);
+    expect(ambiances.foule).toBeLessThan(attend);
+    avancer(91);
+    expect(joues).toEqual(["cle"]);
+    expect(ambiances.foule).toBe(0);
   });
 });

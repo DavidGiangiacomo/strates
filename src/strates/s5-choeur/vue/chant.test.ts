@@ -8,6 +8,8 @@ import {
   noteJuste,
   notesJustes,
   PART_FAUSSE,
+  RENFORT,
+  renfort,
   volumes,
   VOLUMES,
 } from "./chant";
@@ -73,5 +75,58 @@ describe("le chant du chœur (fiche, § 6)", () => {
     expect(notesJustes([1, deplacer(1.5, 20), 2]).map((n) => n.cle)).toEqual(["0-2"]);
     // La note vient du côté de la plus haute des deux.
     expect(notesJustes([1, 2, 1.5])[0]!.note.panoramique).toBeCloseTo(0);
+  });
+});
+
+describe("le renfort des rapports difficiles (fiche, § 6)", () => {
+  const regle = { genre: "reglage", barre: 1 } as const;
+  const DIFFICILES = [6 / 5, 5 / 4, 4 / 3, 5 / 3, 5 / 2];
+  const allume = (h: readonly number[], barre = 1) =>
+    renfort(h, { genre: "reglage", barre }).every((v) => v.volume > 0);
+
+  it("redouble l'harmonique commune, à la vraie hauteur de chaque voix : il bat au pas des voix", () => {
+    for (const rapport of DIFFICILES) {
+      const h = deplacer(rapport, 25);
+      const [grave, aigue] = renfort([1, h], regle);
+      const [haut, bas] = TERMES[RAPPORTS.indexOf(rapport as 2)]!;
+      expect(grave.frequence).toBeCloseTo(BOURDON * haut);
+      expect(aigue.frequence).toBeCloseTo(BOURDON * h * bas);
+      expect(aigue.frequence).toBeGreaterThan(grave.frequence);
+      expect(grave.volume).toBeCloseTo(RENFORT * PART_FAUSSE);
+      expect(aigue.volume).toBe(grave.volume);
+      expect(grave.timbre).toBe("sinus");
+    }
+  });
+
+  it("se tait dès que la paire est juste, et quand elle ne bat plus", () => {
+    for (const rapport of DIFFICILES) {
+      expect(allume([1, deplacer(rapport, 20)])).toBe(true);
+      expect(allume([1, deplacer(rapport, 10)])).toBe(false);
+    }
+    expect(allume([1, deplacer(4 / 3, 60)])).toBe(false);
+  });
+
+  it("laisse battre seuls le double, le triple, le quadruple, et une fois et demie", () => {
+    for (const rapport of [3 / 2, 2, 3, 4]) expect(allume([1, deplacer(rapport, 25)])).toBe(false);
+  });
+
+  it("va d'abord à la paire du bourdon, et ne siffle jamais", () => {
+    // Un quart de plus que le bourdon, et un quart de moins que la troisième barre : les deux battent.
+    const h = [1, deplacer(5 / 4, 25), 25 / 16];
+    expect(renfort(h, regle)[0].frequence).toBeCloseTo(BOURDON * 5);
+    for (const v of renfort([1, 4, deplacer(16 / 3, 25) / 4, deplacer(10 / 3, 25)], {
+      genre: "reglage",
+      barre: 3,
+    })) {
+      expect(v.frequence).toBeLessThanOrEqual(1400 * 1.03);
+    }
+  });
+
+  it("se tait avec le chœur : au repos, à l'accord entier, et pendant qu'on tire", () => {
+    const h = [1, deplacer(5 / 4, 25)];
+    const muet = (voix: { volume: number }[]) => voix.every((v) => v.volume === 0);
+    expect(muet(renfort(h, { genre: "repos" }))).toBe(true);
+    expect(muet(renfort(h, { genre: "ensemble" }))).toBe(true);
+    expect(muet(renfort(h, regle, { tiree: 1 }))).toBe(true);
   });
 });

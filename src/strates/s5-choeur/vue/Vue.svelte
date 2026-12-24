@@ -6,7 +6,7 @@
   // seule ligne dit ce qu'on touche. Aucun nombre, nulle part, pas même pour un lecteur d'écran.
   // Tant qu'ils sont opaques (§ 7), les mots de la ligne et de l'aide sont des éclats de verre, et les
   // jauges du porche portent un dessin.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import type { ProprietesVue } from "../../../noyau/logique/types";
   import {
     accord,
@@ -20,11 +20,12 @@
   import { AMPLEUR_RANG, LUEUR, PUPITRES } from "../logique/regles";
   import { textes } from "../textes.fr";
   import Aide from "./Aide.svelte";
-  import { chant, DUREES_ECOUTE, notesJustes, type Ecoute } from "./chant";
+  import { chant, DUREES_ECOUTE, notesJustes, renfort, type Ecoute } from "./chant";
   import Nef, { type EtatBarre } from "./Nef.svelte";
   import { flammes } from "./flammes";
   import { DESSINS, roleDe, SIGNES, type Role } from "./objets";
   import Porche from "./Porche.svelte";
+  import { AMBIANCES, bruits, FONDUS, instantDe, volumesAmbiances } from "./sons";
   import { VARIABLES, VITRAUX } from "./theme";
 
   let { etat, agir, noyau, o, lisible, mode, son }: ProprietesVue<EtatChoeur, ActionChoeur> =
@@ -209,8 +210,9 @@
   }
 
   /** Du point d'orgue au seuil, tant que l'accord tient, tout le chœur chante : cela s'écoute. */
-  const tenue = $derived(foule(etat) && ensemble.plein);
+  const presse = $derived(foule(etat));
   const plein = $derived(ensemble.plein);
+  const tenue = $derived(presse && plein);
   // À l'arrivée dans la nef, un accord déjà plein ne s'annonce pas.
   // svelte-ignore state_referenced_locally
   let pleinAvant = ensemble.plein;
@@ -222,6 +224,7 @@
   $effect(() => {
     const qui: Ecoute = !actif ? { genre: "repos" } : tenue ? { genre: "ensemble" } : ecoute;
     chant(hauteurs, qui, { tiree }).forEach((voix, i) => son.voix(`pupitre-${i}`, voix));
+    renfort(hauteurs, qui, { tiree }).forEach((voix, i) => son.voix(`renfort-${i}`, voix));
   });
 
   // svelte-ignore state_referenced_locally
@@ -230,6 +233,18 @@
     const ici = notesJustes(hauteurs, tiree);
     if (actif) for (const { cle, note } of ici) if (!justes.includes(cle)) son.note(note);
     justes = ici.map(({ cle }) => cle);
+  });
+
+  // Les bruits de la nef : ce qui était là au montage ne s'entend pas.
+  let avant = untrack(() => instantDe(etat));
+  $effect(() => {
+    const apres = instantDe(etat);
+    for (const [nom, reglage] of bruits(avant, apres)) son.jouer(nom, reglage);
+    avant = apres;
+  });
+  const ambiances = $derived(volumesAmbiances(presse, plein));
+  $effect(() => {
+    for (const nom of AMBIANCES) son.ambiance(nom, { volume: ambiances[nom], fondu: FONDUS[nom] });
   });
 
   onMount(() => {
